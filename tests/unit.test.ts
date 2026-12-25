@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { decrypt, encrypt, hashPassword, matchTotp, newReference, totp, verifyPassword } from "@/lib/crypto";
 import { identifierProblem, luhnValid, normalizeBrand, parseReference } from "@/lib/identifiers";
 import { match } from "@/server/api";
@@ -80,5 +80,27 @@ describe("local-only switches", () => {
     process.env.DEV_INBOX = "1";
     for (const [url, on] of [["http://localhost:3000", true], ["https://identra.example", false], ["http://localhost.evil.example", false], ["https://localhost", false]] as const) { process.env.APP_URL = url; expect(env.devInbox).toBe(on); }
     process.env.APP_URL = was;
+  });
+});
+
+describe("hosting settings", () => {
+  it("builds the mail address from a Resend key, and prefers SMTP_URL", async () => {
+    const { env } = await import("@/lib/env");
+    vi.stubEnv("SMTP_URL", ""); vi.stubEnv("RESEND_API_KEY", " re_a/b ");
+    expect(env.smtpUrl).toBe("smtps://resend:re_a%2Fb@smtp.resend.com:2465");
+    vi.stubEnv("SMTP_URL", "smtp://x"); expect(env.smtpUrl).toBe("smtp://x");
+    vi.stubEnv("APP_URL", ""); vi.stubEnv("RENDER_EXTERNAL_URL", "https://identra.onrender.com"); expect(env.appUrl).toBe("https://identra.onrender.com");
+    vi.unstubAllEnvs();
+  });
+  it("keeps files encrypted in the database, and refuses an unknown driver", async () => {
+    vi.resetModules(); vi.stubEnv("STORAGE_DRIVER", "database");
+    const { putFile, getFile, deleteFile } = await import("@/server/storage"), { db } = await import("@/server/db");
+    const key = `test/${crypto.randomUUID()}`, plain = Buffer.from("a readable receipt");
+    await putFile(key, plain); expect(await getFile(key)).toEqual(plain);
+    expect((await db.one(`select data from stored_objects where key = $1`, [key])).data.includes(plain)).toBe(false);
+    await deleteFile(key); await expect(getFile(key)).rejects.toThrow("not found");
+    vi.resetModules(); vi.stubEnv("STORAGE_DRIVER", "floppy");
+    const bad = await import("@/server/storage"); expect(() => bad.putFile(key, plain)).toThrow(/STORAGE_DRIVER/);
+    vi.unstubAllEnvs();
   });
 });

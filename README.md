@@ -34,7 +34,24 @@ createdb identra_e2e && npm run build && npm run e2e    # the main flows in a re
 
 Both suites wipe their own database and refuse any database without `test` or `e2e` in its name.
 
-## Deploy it
+## Deploy on Render (no domain needed)
+
+`render.yaml` creates the website and database for you. As written it is a **free trial**:
+
+- Render's free database expires 30 days after it is created and is deleted 14 days later. Do not keep real users' records in it.
+- The site sleeps when nobody uses it, so the first visit after a break is slow.
+- Without your own domain, Resend delivers only to the address of your own Resend account. You can try everything yourself, but other people cannot confirm an account yet.
+- All visitors share one set of rate limits until `TRUSTED_PROXY_COUNT` is set.
+
+1. Create a [Resend](https://resend.com) account with the address you will use in IDENTRA, then create an API key with sending access.
+2. In [Render](https://dashboard.render.com), choose **New**, then **Blueprint**, and connect this repository.
+3. Enter `RESEND_API_KEY`, and as `FIRST_ADMIN_EMAIL` the same address as your Resend account. Apply.
+4. When the service is live, open its **Environment** page and copy `DATA_ENCRYPTION_KEY` and `IDENTIFIER_LOOKUP_KEY` into a password manager.
+5. Open the site and sign up with that same address. Confirming it makes you the first super admin; the staff console then asks you to set up an authenticator app.
+
+**Before real people use it:** buy a domain and verify it in Resend, set `MAIL_FROM` to an address on it, add it to the Render service and set `APP_URL` to it, and change both `plan` values in `render.yaml` to paid plans. Move evidence to a private bucket (`STORAGE_DRIVER=s3`) before the database grows large; files already stored in the database must be copied across first.
+
+## Deploy it anywhere else
 
 Any host that runs Node or a container works, with any PostgreSQL 15+ (including Supabase: use its session or direct connection string).
 
@@ -42,7 +59,7 @@ Any host that runs Node or a container works, with any PostgreSQL 15+ (including
 2. Set the environment variables from `.env.example`. `APP_URL` must be the public `https://` address. Generate new keys; do not reuse the ones from development.
 3. Set `TRUSTED_PROXY_COUNT` to the number of proxies in front of the app. If it is wrong, visitors share one rate limit or can avoid it.
 4. Run `npm run db:migrate` before each release, then `npm run build && npm start`, or build the `Dockerfile`.
-5. Call `GET /api/cron` every five minutes with `Authorization: Bearer $CRON_SECRET`. It sends queued messages, expires transfers and removes unused files.
+5. Call `GET /api/cron` every five minutes with `Authorization: Bearer $CRON_SECRET`. It sends queued messages, expires transfers and removes unused files. With a single always-on server you can set `MAINTENANCE_MINUTES=5` instead.
 6. Point the health check at `/api/health`.
 7. Sign up in the app, confirm your email, then make yourself the first administrator:
    ```bash
@@ -54,8 +71,8 @@ Any host that runs Node or a container works, with any PostgreSQL 15+ (including
 
 | Feature | Needs | Without it |
 |---|---|---|
-| Email | `SMTP_URL`, `MAIL_FROM` | Nobody can confirm an account in production |
-| Evidence storage | `STORAGE_DRIVER=s3`, `S3_*` | Files are kept on the server's own disk |
+| Email | `SMTP_URL` or `RESEND_API_KEY`, and `MAIL_FROM` | Nobody can confirm an account in production |
+| Evidence storage | `STORAGE_DRIVER=s3`, `S3_*` (or `database` for a small pilot) | Files are kept on the server's own disk |
 | Push notifications | `VAPID_*` (from `keys:generate`) | The app says push is unavailable |
 | Phone verification | `TWILIO_*` | The app says it is unavailable |
 | Manufacturer, network or police checks | A contract, then an adapter in `src/server/external.ts` | Results say only IDENTRA's own records were checked |

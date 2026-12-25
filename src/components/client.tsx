@@ -144,6 +144,9 @@ export function FilePicker({ label, hint, files, onChange, accept = "image/*,app
       setPending((n) => n - 1);
     }
   }
+  // On a slow connection a file can be chosen before this component is running. Pick it up now.
+  const input = useRef<HTMLInputElement>(null), first = useRef(add);
+  useEffect(() => { const el = input.current; if (el?.files?.length) { void first.current(el.files); el.value = ""; } }, []);
   return (
     <div>
       <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.93rem] font-semibold">{label}</p>
@@ -154,7 +157,7 @@ export function FilePicker({ label, hint, files, onChange, accept = "image/*,app
           <button type="button" aria-label={`Remove ${f.name}`} onClick={() => onChange(files.filter((x) => x.id !== f.id))} className="grid size-11 place-items-center rounded-lg text-muted hover:bg-sunken"><Icon name="x" /></button>
         </li>))}</ul>}
       {files.length < max && <label htmlFor={id} className="flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-4 py-4 text-center hover:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-blue">
-        <input id={id} type="file" accept={accept} multiple={!capture} className="sr-only" aria-label={label} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
+        <input ref={input} id={id} type="file" accept={accept} multiple={!capture} className="sr-only" aria-label={label} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
         {pending ? <span role="status" className="flex items-center gap-2 font-medium text-muted"><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />Uploading {pending}</span>
           : <><Icon name={accept.includes("pdf") ? "upload" : "camera"} className="text-blue-ink" /><span className="font-semibold text-blue-ink">{files.length ? "Add another" : "Choose files"}</span></>}
       </label>}
@@ -188,7 +191,7 @@ export function ActionButton({ method = "POST", path, body, confirm, done, to, c
       <Button variant={variant} size={size} className={className} busy={busy && !open} onClick={() => (ask ? setOpen(true) : go())}>{children}</Button>
       {!ask && error && <p role="alert" className="w-full text-sm font-medium text-red-ink">{error.message}</p>}
       {ask && <Dialog open={open} onClose={() => setOpen(false)} title={confirm?.title ?? "Confirm"}>
-        <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+        <form method="post" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void go(); }}>
           {confirm?.text && <div className="text-muted">{confirm.text}</div>}
           {note && <Textarea label={note.label} optional={!note.required} required={note.required} value={text} onChange={(e) => setText(e.target.value)} error={fieldError(note.key)} rows={3} />}
           <FormError error={error} />

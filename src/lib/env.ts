@@ -27,13 +27,19 @@ export const env = {
   },
   /** Public origin, used in links, QR codes and the same-origin check. */
   get appUrl() {
-    const u = process.env.APP_URL;
+    const u = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL;
     if (!u && isProd) throw new Error("APP_URL is not set.");
     return (u ?? "http://localhost:3000").replace(/\/$/, "");
   },
   get lookupKey() { return cached("IDENTIFIER_LOOKUP_KEY"); },
   get encryptionKey() { return cached("DATA_ENCRYPTION_KEY"); },
-  get smtpUrl() { return process.env.SMTP_URL || null; },
+  /** RESEND_API_KEY is a shortcut. Port 2465 is used because some hosts block the usual mail ports. */
+  get smtpUrl() {
+    const key = process.env.RESEND_API_KEY?.trim();
+    return process.env.SMTP_URL || (key ? `smtps://resend:${encodeURIComponent(key)}@smtp.resend.com:2465` : null);
+  },
+  /** Becomes super admin on confirming this address, but only while there are no staff at all. */
+  get firstAdminEmail() { return process.env.FIRST_ADMIN_EMAIL?.trim().toLowerCase() || null; },
   get mailFrom() { return process.env.MAIL_FROM || "IDENTRA <no-reply@localhost>"; },
   get vapid() {
     const publicKey = process.env.VAPID_PUBLIC_KEY, privateKey = process.env.VAPID_PRIVATE_KEY;

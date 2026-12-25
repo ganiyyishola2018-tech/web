@@ -1,0 +1,46 @@
+# Render Blueprint: creates the IDENTRA website and its database.
+#
+# This is the free TRIAL setup. Render deletes free databases some weeks after they are created
+# (they expire after 30 days, then have a 14-day grace period), so do not keep real users' records
+# in it. Before launch, change both "plan" values to paid plans. See README.md, "Deploy on Render".
+databases:
+  - name: identra-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: [] # reachable only from inside Render
+
+services:
+  - type: web
+    name: identra
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build && npm run db:migrate
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: identra-db
+          property: connectionString
+      # Render creates these once. Copy both somewhere safe: without them the data cannot be read.
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: IDENTIFIER_LOOKUP_KEY
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: STORAGE_DRIVER
+        value: database
+      - key: MAINTENANCE_MINUTES
+        value: "5"
+      - key: MAIL_FROM
+        value: IDENTRA <onboarding@resend.dev>
+      # Render asks for these two when you create the Blueprint.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FIRST_ADMIN_EMAIL
+        sync: false

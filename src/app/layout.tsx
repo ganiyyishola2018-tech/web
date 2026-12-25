@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Toasts } from "@/components/client";
 import { Pwa } from "@/components/pwa";
 import { env } from "@/lib/env";
@@ -24,10 +24,17 @@ export async function generateViewport(): Promise<Viewport> {
   return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "dark" ? dark : light };
 }
 
+/**
+ * Forms are sent by script. Until the scripts have loaded, the browser would send them itself and lose
+ * what was typed, so hold them back. method="post" on each form keeps passwords out of the address even
+ * where scripts never run.
+ */
+const HOLD_FORMS = `addEventListener("submit",function(e){if(e.target.method==="post")e.preventDefault()},true)`;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme={await currentTheme()}>
-      <body><Toasts>{children}</Toasts><Pwa /></body>
+      <body><script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HOLD_FORMS }} /><Toasts>{children}</Toasts><Pwa /></body>
     </html>
   );
 }

@@ -79,6 +79,10 @@ export async function verifyEmail(email: string, code: string, m: Meta) {
     const token = await createSession(t, u.id, m);
     await notify(t, u.id, { kind: "account", title: "Welcome to IDENTRA", body: "Register your first device to give it a digital identity.", href: "/register" });
     await audit(t, { id: u.id, kind: "user" }, "account.email_verified", ["user", u.id]);
+    if (email === env.firstAdminEmail && !(await t.one(`select 1 from admin_users limit 1`))) {
+      await t.one(`insert into admin_users (user_id, role) values ($1, 'super_admin')`, [u.id]);
+      await audit(t, { id: null, kind: "system" }, "staff.granted_at_setup", ["user", u.id], { role: "super_admin" });
+    }
     return token;
   });
 }

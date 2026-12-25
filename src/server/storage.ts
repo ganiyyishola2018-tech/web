@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { AwsClient } from "aws4fetch";
 import { decryptBytes, encryptBytes } from "@/lib/crypto";
+import { db } from "./db";
 
 interface Driver { put(key: string, b: Buffer): Promise<void>; get(key: string): Promise<Buffer>; del(key: string): Promise<void> }
 
@@ -30,8 +31,22 @@ const s3 = (): Driver => {
     async del(k) { await call("DELETE", k); },
   };
 };
+const database = (): Driver => ({
+  async put(k, b) { await db.one(`insert into stored_objects (key, data) values ($1,$2)`, [k, b]); },
+  async get(k) {
+    const r = await db.one<{ data: Buffer }>(`select data from stored_objects where key = $1`, [k]);
+    if (!r) throw new Error("Stored file not found");
+    return r.data;
+  },
+  async del(k) { await db.one(`delete from stored_objects where key = $1`, [k]); },
+});
+const DRIVERS: Record<string, () => Driver> = { disk, s3, database };
 let driver: Driver | undefined;
-const store = () => (driver ??= process.env.STORAGE_DRIVER === "s3" ? s3() : disk());
+const store = () => {
+  const name = process.env.STORAGE_DRIVER || "disk";
+  if (!DRIVERS[name]) throw new Error(`STORAGE_DRIVER must be one of: ${Object.keys(DRIVERS).join(", ")}`);
+  return (driver ??= DRIVERS[name]());
+};
 
 export const putFile = (key: string, plain: Buffer) => store().put(key, encryptBytes(plain, `file:${key}`));
 export const getFile = async (key: string) => decryptBytes(await store().get(key), `file:${key}`);

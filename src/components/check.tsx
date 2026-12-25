@@ -31,7 +31,7 @@ export function Check({ compact }: { compact?: boolean }) {
       <div role="tablist" aria-label="Check with" className="mb-5 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">{TABS.map((t) => (
         <button key={t.m} type="button" role="tab" aria-selected={m === t.m} onClick={() => { setM(t.m); clear(); }} className={cx("min-h-11 rounded-lg px-1 text-sm font-semibold", m === t.m ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink")}>{t.label}</button>))}
       </div>
-      <form onSubmit={submit} className="grid gap-4">
+      <form method="post" onSubmit={submit} className="grid gap-4">
         <Input label={tab.field} hint={tab.hint} placeholder={tab.placeholder} value={value} onChange={(e) => setValue(e.target.value)} inputMode={m === "imei" ? "numeric" : "text"} autoCapitalize="characters" autoComplete="off" spellCheck={false} required maxLength={60}
           error={fieldError("value") ?? (error?.code === "bad_reference" ? error.message : undefined)} className="text-lg tracking-wide" />
         {error?.code !== "bad_reference" && <FormError error={error} />}

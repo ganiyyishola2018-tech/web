@@ -71,6 +71,18 @@ describe("accounts", () => {
   });
 });
 
+describe("first administrator", () => {
+  it("is not granted once anyone is staff", async () => {
+    await staff("auditor");
+    const email = newEmail("late"); process.env.FIRST_ADMIN_EMAIL = email.toUpperCase();
+    try {
+      await acc.signUp({ email, password: PASSWORD, fullName: "Late Test" }, meta());
+      const u = await userFromToken(await acc.verifyEmail(email, await codeFor(email), meta()));
+      expect(u!.staff).toBeFalsy();
+    } finally { delete process.env.FIRST_ADMIN_EMAIL; }
+  });
+});
+
 describe("staff second factor", () => {
   it("accepts each code once", async () => {
     const { totp } = await import("@/lib/crypto");
