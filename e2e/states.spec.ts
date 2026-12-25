@@ -47,7 +47,7 @@ test("photos load, describe themselves, and stay visible when motion is reduced"
       const whole = page.locator(".photo-whole:visible");
       await expect(whole.first()).toBeVisible();
       for (const img of await whole.all()) {
-        await img.scrollIntoViewIfNeeded();
+        await img.evaluate((i) => i.scrollIntoView({ block: "center" })); // the camera never holds still, so do not wait for that
         await expect(img).toHaveAttribute("alt", /\w+ \w+/);
         await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
         if (reducedMotion === "reduce") await expect(img).toHaveCSS("opacity", "1");

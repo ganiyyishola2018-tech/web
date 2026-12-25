@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PhotoPicker, RemovePhoto } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { SignOut } from "@/components/nav";
-import { ProfileForm, ThemePicker } from "@/components/profile";
+import { MotionSwitch, ProfileForm, ThemePicker } from "@/components/profile";
 import { MeScene, Sheet } from "@/components/scene";
 import { Section } from "@/components/ui";
 import { month } from "@/lib/format";
@@ -20,7 +20,7 @@ export default async function Page() {
     <Sheet>
       <ul className="card stagger overflow-hidden">{links.map(([h, i, l]) => <li key={h} className="not-last:border-b not-last:border-line"><Link href={h} className="group flex min-h-17 items-center gap-3.5 px-4 text-[1.05rem] font-semibold transition-colors hover:bg-sunken active:bg-sunken"><span className="grid size-10 place-items-center rounded-2xl bg-blue-soft text-blue-ink"><Icon name={i} size={20} /></span>{l}<Icon name="chevron-right" className="ml-auto text-muted transition-[translate] duration-200 group-hover:translate-x-1 group-active:translate-x-1" /></Link></li>)}</ul>
       <div className="mt-3 flex min-h-11 flex-wrap items-center gap-x-2 px-1 text-sm text-muted">{u.photoId ? <><p>Your photo also shows on your home screen. Only you can see it.</p><RemovePhoto /></> : <p>Your photo will also show on your home screen. Only you can see it.</p>}</div>
-      <Section title="Appearance" className="mt-6"><ThemePicker current={u.theme} /></Section>
+      <Section title="Appearance" className="mt-6"><ThemePicker current={u.theme} /><MotionSwitch /></Section>
       <Section title="Your details"><ProfileForm fullName={u.fullName} country={u.country ?? ""} /></Section>
       <div className="mt-8 lg:hidden"><SignOut className="card min-h-14 justify-center" /></div>
     </Sheet></>);

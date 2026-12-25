@@ -1,12 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { api, Button, FormError, Input, Password, useAction, useToast } from "./client";
 import { Icon } from "./icon";
+import { calm, setMotion } from "./live";
 import { cx } from "./ui";
 function applyTheme(v: string, from?: DOMRect) {
   const root = document.documentElement, set = () => { root.dataset.theme = v; };
-  if (from && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (from && document.startViewTransition && !calm()) {
     root.style.setProperty("--wipe-x", `${from.x + from.width / 2}px`); root.style.setProperty("--wipe-y", `${from.y + from.height / 2}px`); root.dataset.wipe = "";
     void document.startViewTransition(set).finished.finally(() => { delete root.dataset.wipe; });
   } else set();
@@ -18,6 +19,11 @@ const form = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); retu
 export function ProfileForm({ fullName, country }: { fullName: string; country: string }) {
   const { busy, error, run, fieldError: f } = useAction(), toast = useToast(), router = useRouter();
   return <form method="post" className="grid gap-4" onSubmit={(e) => { const b = form(e); void run(() => api("PATCH", "me", b), () => { toast("Details saved"); router.refresh(); }); }}><Input label="Name" name="fullName" defaultValue={fullName} required autoComplete="name" error={f("fullName")} /><Input label="Country" name="country" optional defaultValue={country} autoComplete="country-name" error={f("country")} /><FormError error={error} /><Button type="submit" variant="secondary" busy={busy}>Save details</Button></form>;
+}
+/** Motion on or off, for this browser. Until it is used, the phone's own setting decides. */
+export function MotionSwitch() {
+  const on = useSyncExternalStore(() => () => {}, () => !calm(), () => true), [mine, set] = useState<boolean | null>(null), v = mine ?? on;
+  return <button type="button" role="switch" aria-checked={v} onClick={() => { set(!v); setMotion(!v); }} className="card mt-3 flex min-h-17 w-full items-center gap-3.5 px-4 text-left"><span className="grid size-10 place-items-center rounded-2xl bg-blue-soft text-blue-ink"><Icon name={v ? "play" : "pause"} size={19} /></span><span className="min-w-0 flex-1"><span className="block font-semibold">Motion</span><span className="block text-sm text-muted">{v ? "Photos and screens move" : "Everything keeps still"}</span></span><span aria-hidden className={cx("relative h-8 w-13 shrink-0 rounded-full transition-colors duration-200", v ? "bg-blue" : "bg-line-strong")}><span className={cx("absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform duration-300 ease-(--ease-spring)", v && "translate-x-5")} /></span></button>;
 }
 export function ThemePicker({ current }: { current: string }) {
   const [t, set] = useState(current);

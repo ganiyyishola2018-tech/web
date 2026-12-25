@@ -34,8 +34,9 @@ export async function generateViewport(): Promise<Viewport> {
 const HOLD_FORMS = `addEventListener("submit",function(e){if(e.target.method==="post")e.preventDefault()},true)`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const motion = (await cookies()).get("motion")?.value;
   return (
-    <html lang="en" data-theme={await currentTheme()}>
+    <html lang="en" data-theme={await currentTheme()} data-motion={["on", "off"].find((m) => m === motion)}>
       <body><script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HOLD_FORMS }} /><Toasts>{children}</Toasts><Pwa /></body>
     </html>
   );

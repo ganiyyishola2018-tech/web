@@ -2,11 +2,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, Button, CodeInput, FormError, Input, Password, useAction, useToast } from "./client";
-import { LinkButton, Seal } from "./ui";
+import { LinkButton, Rise, Seal } from "./ui";
 
 const go = (to: string) => window.location.assign(to); // full load, so the server sees the new session
 const data = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
-const Head = ({ title, children }: { title: string; children?: React.ReactNode }) => <div className="mb-7"><h1 className="text-[2.4rem] leading-[1.04] font-extrabold tracking-[-0.035em]">{title}</h1>{children && <p className="mt-2 text-muted">{children}</p>}</div>;
+const Head = ({ title, children }: { title: string; children?: React.ReactNode }) => <div className="mb-7"><h1 className="text-[2.4rem] leading-[1.04] font-extrabold tracking-[-0.035em]"><Rise>{title}</Rise></h1>{children && <p className="mt-2 text-muted">{children}</p>}</div>;
 const codePage = (email: string, next: string) => `/verify-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`;
 
 export function SignUp({ next }: { next: string }) {
@@ -61,4 +61,4 @@ export function Reset() {
       {error?.code === "bad_token" && <LinkButton href="/forgot" variant="secondary">Ask for a new link</LinkButton>}
     </form></>);
 }
-const Done = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="grid justify-items-start gap-3"><Seal icon="check" size={76} className="mb-2 text-green-ink" /><h1 className="text-[2.4rem] leading-[1.04] font-extrabold tracking-[-0.035em]">{title}</h1><p className="text-muted">{children}</p><LinkButton href="/signin" className="mt-3">Go to sign in</LinkButton></div>;
+const Done = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="grid justify-items-start gap-3"><Seal icon="check" size={76} className="mb-2 text-green-ink" /><h1 className="text-[2.4rem] leading-[1.04] font-extrabold tracking-[-0.035em]"><Rise>{title}</Rise></h1><p className="text-muted">{children}</p><LinkButton href="/signin" className="mt-3">Go to sign in</LinkButton></div>;

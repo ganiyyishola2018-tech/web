@@ -4,6 +4,8 @@ Real photographs used in the app. `npm run photos:build` turns each `.jpg` here 
 
 **To replace one:** save the new picture here under the same name, then run `npm run photos:build`. Change its description in `src/components/photo.tsx` if it shows something different.
 
+**Layers:** `layers/` holds a cut-out mask of the person and a background with them painted out, so the two can move apart. If you replace a photo that has layers, delete its two files there or make new ones. Without them the whole photo moves together, which also works. The current masks were made with rembg and the BiRefNet model (MIT).
+
 **Before a commercial launch:** these come from Pexels, which allows free use without credit. It also says commercial use may need consent from the people shown. Replace them with photos that have signed model releases, either your own or from a paid library.
 
 Rules for choosing and placing them: never put a recognisable person beside a claim of theft, and never present them as customers.

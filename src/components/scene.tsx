@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, type ReactNode } from "react";
-import { Photo } from "./photo";
-import { cx, initials, Mark, PageSkeleton, Skeleton } from "./ui";
+import { LivePhoto } from "./live";
+import { cx, initials, Mark, PageSkeleton, Rise, Skeleton } from "./ui";
 
 /** The top of a screen: a full-width picture on phones, a rounded panel on wider screens. */
 export function Scene({ media, children, label, className, ghost }: { media: ReactNode; children: ReactNode; label?: string; className?: string; ghost?: boolean }) {
@@ -29,13 +29,14 @@ export const MeProvider = ({ me, children }: { me: Me; children: ReactNode }) =>
  * stranger's face there would look like it was meant to be them.
  */
 export function MeScene({ on, children, ghost }: { on: "home" | "profile"; children?: ReactNode; ghost?: boolean }) {
-  const { name, photoId } = useContext(Ctx), settle = ghost ? "scale-[1.06]" : "scene-in";
-  const media = photoId ? <img src={`/api/v1/files/${photoId}`} alt={ghost ? "" : "Your profile photo"} className={cx("w-full object-cover object-[50%_15%] max-sm:h-[25.5rem] sm:h-full", settle)} />
-    : on === "home" ? <Photo name="home" at="50% 12%" eager sizes="(min-width: 640px) 26rem, 100vw" className={cx("size-full", settle)} />
+  const { name, photoId } = useContext(Ctx), still = ghost && "live-still";
+  const title = on === "home" ? `Hello, ${name.split(" ")[0]}` : name;
+  const media = photoId ? <img src={`/api/v1/files/${photoId}`} alt={ghost ? "" : "Your profile photo"} className={cx("w-full object-cover object-[50%_15%] max-sm:h-[25.5rem] sm:h-full", ghost ? "live-still" : "live-self")} />
+    : on === "home" ? <LivePhoto name="home" at="50% 12%" sizes="(min-width: 640px) 26rem, 70vw" className={cx("size-full", still)} />
       : <div aria-hidden className="grid size-full place-items-center bg-[#1d3159] sm:bg-transparent"><Mark onDark size={420} className="absolute -right-24 -top-16 opacity-[0.07]" /><span className="pb-40 font-display text-[7.5rem] leading-none font-extrabold tracking-tighter text-white/90 sm:pb-0">{initials(name)}</span></div>;
   return (
     <Scene ghost={ghost} label={on === "home" ? "Protection overview" : "You"} media={media} className={on === "home" ? "min-h-[29rem] sm:min-h-80" : "min-h-[27rem] sm:min-h-72"}>
-      <h1 className={cx("leading-[1.02] font-extrabold tracking-[-0.035em]", on === "home" ? "text-[2.9rem] sm:text-5xl" : "text-[2.5rem] sm:text-5xl")}>{on === "home" ? `Hello, ${name.split(" ")[0]}` : name}</h1>
+      <h1 className={cx("leading-[1.02] font-extrabold tracking-[-0.035em]", on === "home" ? "text-[2.9rem] sm:text-5xl" : "text-[2.5rem] sm:text-5xl")}>{ghost ? title : <Rise>{title}</Rise>}</h1>
       {children}
     </Scene>
   );

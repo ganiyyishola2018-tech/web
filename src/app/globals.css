@@ -98,28 +98,100 @@
  *   scene and sheet  the photo stays behind while the page slides up over it
  *   plate            a device is one card, wherever it appears. It grows, flips and locks, and is never replaced
  *   seal             brackets close around every answer
- * Things move once, when something happens. Nothing loops except work in progress.
+ *   camera           photos are filmed, not shown: a slow move that never stops, with people nearer than their background
+ * Screens and answers move once, when something happens. Only the camera and a few quiet highlights keep going, and
+ * Profile has a switch that stops all of it.
  */
-.page > * { animation: enter 0.5s var(--ease-lock) backwards; }
+.page > * { animation: enter 0.7s var(--ease-lock) backwards; }
 .page > :is([data-scene], [data-still]) { animation: none; }
-.page > .sheet { --dx: 0px !important; --dy: 44px !important; }
-.page[data-dir="forward"] > * { --dx: 34px; --dy: 0px; }
-.page[data-dir="back"] > * { --dx: -34px; --dy: 0px; }
-.page[data-dir="right"] > * { --dx: 20px; --dy: 0px; }
-.page[data-dir="left"] > * { --dx: -20px; --dy: 0px; }
-@keyframes enter { from { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 16px)); } }
-.stagger > * { animation: enter 0.5s var(--ease-lock) backwards; }
-:is(.page, .stagger) > :nth-child(2) { animation-delay: 45ms; }
-:is(.page, .stagger) > :nth-child(3) { animation-delay: 90ms; }
-:is(.page, .stagger) > :nth-child(4) { animation-delay: 135ms; }
-:is(.page, .stagger) > :nth-child(5) { animation-delay: 180ms; }
-:is(.page, .stagger) > :nth-child(6) { animation-delay: 220ms; }
-:is(.page, .stagger) > :nth-child(7) { animation-delay: 255ms; }
-:is(.page, .stagger) > :nth-child(n + 8) { animation-delay: 285ms; }
+.page > .sheet { --dx: 0px !important; --dy: 90px !important; }
+.page[data-dir="forward"] > * { --dx: 64px; --dy: 0px; }
+.page[data-dir="back"] > * { --dx: -64px; --dy: 0px; }
+.page[data-dir="right"] > * { --dx: 48px; --dy: 0px; }
+.page[data-dir="left"] > * { --dx: -48px; --dy: 0px; }
+@keyframes enter { from { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 26px)) scale(0.97); } }
+.stagger > * { animation: enter 0.7s var(--ease-lock) backwards; }
+:is(.page, .stagger) > :nth-child(2) { animation-delay: 70ms; }
+:is(.page, .stagger) > :nth-child(3) { animation-delay: 140ms; }
+:is(.page, .stagger) > :nth-child(4) { animation-delay: 210ms; }
+:is(.page, .stagger) > :nth-child(5) { animation-delay: 270ms; }
+:is(.page, .stagger) > :nth-child(6) { animation-delay: 330ms; }
+:is(.page, .stagger) > :nth-child(7) { animation-delay: 380ms; }
+:is(.page, .stagger) > :nth-child(n + 8) { animation-delay: 420ms; }
+
+/* The camera. The opening shot pulls back once the photo is there; then it keeps drifting. */
+.live { background: var(--photo); }
+.live-in { transform: scale(1.32); transform-origin: 50% 35%; will-change: transform; }
+.live[data-ready] > .live-in { transform: none; transition: transform 2.2s var(--ease-lock); }
+.live-back { animation: cam-back 7.5s ease-in-out infinite alternate; }
+.live-front { transform-origin: 50% 18%; animation: cam-front 7.5s ease-in-out infinite alternate; }
+.live-pan { animation: cam-pan 8.5s ease-in-out infinite alternate; }
+.live-self { transform-origin: 50% 22%; animation: cam-self 8.5s ease-in-out infinite alternate, cam-open 2s var(--ease-lock) backwards; }
+.live:not([data-ready]) :is(.live-back, .live-front, .live-pan) { animation-play-state: paused; }
+.live-still :is(.live-back, .live-front, .live-pan) { animation: none; }
+.live-still .live-in { transform: none; }
+@keyframes cam-back { from { transform: translate3d(4.5%, 0, 0) scale(1.2); } to { transform: translate3d(-4.5%, -1.5%, 0) scale(1.1); } }
+@keyframes cam-front { from { transform: translate3d(var(--from-x, -3%), 0, 0) scale(1.07); } to { transform: translate3d(var(--to-x, 3%), 0, 0) scale(var(--to-s, 1.17)); } }
+@keyframes cam-pan { from { transform: translate3d(-3%, 1.5%, 0) scale(1.08); } to { transform: translate3d(3%, -2%, 0) scale(1.24) rotate(1.2deg); } }
+@keyframes cam-self { from { transform: translate3d(-2%, 0, 0) scale(1.05); } to { transform: translate3d(2%, -1.5%, 0) scale(1.17); } }
+@keyframes cam-open { from { scale: 1.25; } }
+/* Before the first photo, the mark waits on two navy halves. They part when it arrives. */
+.curtain { visibility: hidden; animation: curtain 1s 12s linear both; }
+.curtain > i { position: absolute; inset: 0; background: #101b32; }
+.curtain > i:first-child { clip-path: polygon(0 0, 78% 0, 22% 100%, 0 100%); animation: part-a 1s 12s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.curtain > i:nth-child(2) { background: #16264a; clip-path: polygon(77.8% 0, 100% 0, 100% 100%, 21.8% 100%); animation: part-b 1s 12s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.curtain-mark { position: absolute; top: 42%; left: 50%; width: 5.5rem; translate: -50% -50%; overflow: visible; animation: mark-out 0.35s 11.9s ease-in both; }
+.curtain-mark path { animation: wait-a 0.7s ease-in-out infinite alternate; }
+.curtain-mark path:nth-child(2) { animation-name: wait-b; }
+/* Named apart, so they start afresh when the photo is ready. The first set only runs if scripts never do. */
+.live[data-ready] > .curtain { animation: curtain-now 1.35s linear both; }
+.live[data-ready] > .curtain > i:first-child { animation: part-a-now 1s 0.35s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.live[data-ready] > .curtain > i:nth-child(2) { animation: part-b-now 1s 0.35s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.live[data-ready] > .curtain > .curtain-mark { animation: mark-out-now 0.35s 0.3s ease-in both; }
+@keyframes curtain-now { from, 99% { visibility: visible; } to { visibility: hidden; } }
+@keyframes part-a-now { to { transform: translate(-101%, -12%); } }
+@keyframes part-b-now { to { transform: translate(101%, 12%); } }
+@keyframes mark-out-now { to { opacity: 0; scale: 1.7; } }
+@keyframes curtain { from, 99% { visibility: visible; } to { visibility: hidden; } }
+@keyframes part-a { to { transform: translate(-101%, -12%); } }
+@keyframes part-b { to { transform: translate(101%, 12%); } }
+@keyframes mark-out { to { opacity: 0; scale: 1.7; } }
+@keyframes wait-a { from { transform: translate(-5px, -5px); } }
+@keyframes wait-b { from { transform: translate(5px, 5px); } }
+/* Words rise into their line. */
+.rise { display: inline-block; overflow: clip; overflow-clip-margin: 0.05em; padding: 0.05em 0.02em 0.14em; margin: -0.05em -0.02em -0.14em; vertical-align: top; }
+.rise > span { display: inline-block; animation: rise-word 0.8s var(--ease-lock) backwards; }
+@keyframes rise-word { from { transform: translateY(115%) rotate(4deg); } }
+[data-theme="console"] .rise > span { animation: none; }
+/* Onboarding acts each step out. Letters appear as if typed; things that were waiting give way to their answer. */
+.typed > span { animation: typed 0.01s calc(var(--from, 0s) + var(--n) * 0.055s) backwards; }
+@keyframes typed { from { opacity: 0; } }
+.arrive { animation: arrive 0.65s var(--from, 0s) var(--ease-spring) backwards; }
+@keyframes arrive { from { opacity: 0; transform: translateY(26px) scale(0.8); } }
+.give-way { opacity: 0; animation: give-way 0.3s var(--until, 2s) ease-in backwards, arrive 0.5s var(--from, 0s) var(--ease-spring) backwards; }
+@keyframes give-way { from { opacity: 1; } to { opacity: 0; transform: scale(0.94); } }
+.dot { animation: dot 0.55s calc(var(--n) * 0.13s) ease-in-out infinite alternate; }
+@keyframes dot { to { transform: translateY(-4px); opacity: 0.4; } }
+.story-bar { transform-origin: left; animation: story-bar 7.5s linear both; }
+@keyframes story-bar { from { transform: scaleX(0); } }
+[data-paused] :not(.panel-copy), [data-paused] *::before, [data-paused] *::after { animation-play-state: paused !important; }
+/* Quiet highlights. */
+.beam { overflow: hidden; pointer-events: none; }
+.beam::after { content: ""; position: absolute; inset: 0; border-bottom: 2px solid #8db1fb; background: linear-gradient(to top, rgb(91 141 247 / 0.38), transparent 45%); transform: translateY(-101%); animation: beam 3.6s 1.4s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+@keyframes beam { 0% { transform: translateY(-101%); } 45%, 100% { transform: translateY(101%); } }
+.halves { overflow: visible; }
+.halves path { animation: halves-a 4.5s ease-in-out infinite; }
+.halves path:nth-child(2) { animation-name: halves-b; }
+@keyframes halves-a { 0%, 55%, 100% { transform: none; } 25% { transform: translate(-16px, -16px); } }
+@keyframes halves-b { 0%, 55%, 100% { transform: none; } 25% { transform: translate(16px, 16px); } }
+.nudge-on { animation: nudge-on 1.8s ease-in-out infinite; }
+@keyframes nudge-on { 0%, 45%, 100% { transform: none; } 20% { transform: translateX(6px); } }
+.glint { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.2) 50%, transparent 62%); transform: translateX(-100%); animation: glint 6s var(--glint, 1.6s) ease-in-out infinite; }
+@keyframes glint { 0% { transform: translateX(-100%); } 28%, 100% { transform: translateX(100%); } }
+.sway:not([data-back]) { animation: sway 7s 1s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { rotate: y 0deg; } 25% { rotate: y 7deg; } 75% { rotate: y -7deg; } }
 
 /* Scene and sheet. On phones the scene runs edge to edge under a clear header, and drifts as the sheet covers it. */
-.scene-in { animation: scene-in 1.2s var(--ease-lock) backwards; }
-@keyframes scene-in { from { transform: scale(1.06); } }
 .scene-copy > * { animation: enter 0.7s 0.08s var(--ease-lock) backwards; --dy: 26px; }
 .scene-copy > :nth-child(2) { animation-delay: 0.16s; }
 .scene-copy > :nth-child(3) { animation-delay: 0.24s; }
@@ -129,10 +201,8 @@
   .sheet { position: relative; margin: -1.75rem -1rem 0; padding: 1.5rem 1rem 0; border-radius: 1.9rem 1.9rem 0 0; background: var(--c-canvas); }
   .app-frame:has([data-scene]) > div > .app-header { position: absolute; inset-inline: 0; background: transparent; color: #fff; --c-ink: #fff; --c-blue: #5b8df7; --c-sunken: rgb(255 255 255 / 0.16); }
   @supports (animation-timeline: scroll()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .scene-media { animation: scene-drift linear both; animation-timeline: scroll(root); animation-range: 0 28rem; }
-      .scene-copy { animation: scene-leave linear both; animation-timeline: scroll(root); animation-range: 2rem 20rem; }
-    }
+    .scene-media { animation: scene-drift linear both; animation-timeline: scroll(root); animation-range: 0 28rem; }
+    .scene-copy { animation: scene-leave linear both; animation-timeline: scroll(root); animation-range: 2rem 20rem; }
   }
 }
 @keyframes scene-drift { to { transform: translateY(24%) scale(1.08); } }
@@ -195,12 +265,8 @@
 /* Onboarding follows the finger. Photos move slower than the page, words faster. */
 .panel { view-timeline: --panel inline; }
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .panel-photo { animation: panel-photo linear both; animation-timeline: --panel; }
-    .panel-copy { animation: panel-copy linear both; animation-timeline: --panel; }
-  }
+  .panel-copy { animation: panel-copy linear both; animation-timeline: --panel; }
 }
-@keyframes panel-photo { from { transform: translateX(-16%); } to { transform: translateX(16%); } }
 @keyframes panel-copy { from { opacity: 0; transform: translateX(35%); } 50% { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-35%); } }
 
 /* Dialogs rise from the bottom edge and leave the same way, a little faster. */
@@ -219,14 +285,12 @@
 
 /* Scrolling moves these along. Browsers without scroll timelines, and people who prefer less motion, see them in place. */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
-    .reveal-late { animation: reveal linear both; animation-timeline: view(); animation-range: entry 40% cover 32%; }
-    .photo[data-closing="scroll"] { view-timeline: --photo-view block; }
-    .photo[data-closing="scroll"] > .photo-whole { animation: photo-in linear both; animation-timeline: --photo-view; animation-range: entry 85% entry 100%; }
-    .photo[data-closing="scroll"] > .photo-a { animation: half-a linear both; animation-timeline: --photo-view; animation-range: entry 0% entry 90%; opacity: 1; }
-    .photo[data-closing="scroll"] > .photo-b { animation: half-b linear both; animation-timeline: --photo-view; animation-range: entry 0% entry 90%; opacity: 1; }
-  }
+  .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  .reveal-late { animation: reveal linear both; animation-timeline: view(); animation-range: entry 40% cover 32%; }
+  .photo[data-closing="scroll"] { view-timeline: --photo-view block; }
+  .photo[data-closing="scroll"] > .photo-whole { animation: photo-in linear both; animation-timeline: --photo-view; animation-range: entry 85% entry 100%; }
+  .photo[data-closing="scroll"] > .photo-a { animation: half-a linear both; animation-timeline: --photo-view; animation-range: entry 0% entry 90%; opacity: 1; }
+  .photo[data-closing="scroll"] > .photo-b { animation: half-b linear both; animation-timeline: --photo-view; animation-range: entry 0% entry 90%; opacity: 1; }
 }
 @keyframes reveal { from { opacity: 0; transform: translateY(28px); } }
 
@@ -250,8 +314,11 @@
   .ref { @apply font-display font-bold whitespace-nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
   .link { @apply font-medium text-blue-ink underline decoration-blue-ink/30 underline-offset-4 hover:decoration-blue-ink; }
 }
+/* Keeping still. The person's own choice comes first, then the phone's. Every resting state above is the finished one. */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  :root:not([data-motion="on"]) { &, & *, & ::before, & ::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+  :root:not([data-motion="on"])::view-transition-group(*), :root:not([data-motion="on"])::view-transition-old(*), :root:not([data-motion="on"])::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; } }
+:root[data-motion="off"] { &, & *, & ::before, & ::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 @media print { nav, header, .no-print { display: none !important; } }

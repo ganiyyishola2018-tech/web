@@ -42,6 +42,8 @@ export const StatusBadge = ({ map, value, prefix }: { map: Record<string, { labe
   const s = map[value] ?? { label: value, tone: "neutral" as const, icon: "info" };
   return <Badge tone={s.tone} icon={s.icon}>{prefix && <span className="sr-only">{prefix}: </span>}{s.label}</Badge>;
 };
+/** A headline whose words rise into place, one after another. It stays ordinary text for screen readers and search. */
+export const Rise = ({ children }: { children: string }) => <>{children.split(" ").map((w, i) => <span key={i}>{i > 0 && " "}<span className="rise"><span style={{ animationDelay: `calc(var(--rise, 0.05s) + ${i * 0.075}s)` }}>{w}</span></span></span>)}</>;
 /** The mark's halves close around an answer. */
 export const Seal = ({ icon, size = 64, className }: { icon: string; size?: number; className?: string }) => (
   <span aria-hidden className={cx("seal relative grid shrink-0 place-items-center", className)} style={{ width: size, height: size }}><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="7" className="brackets absolute inset-0 overflow-visible"><path d="M64 4H26A22 22 0 0 0 4 26V64" /><path d="M36 96H74A22 22 0 0 0 96 74V36" /></svg><Icon name={icon} size={Math.round(size * 0.44)} /></span>
@@ -77,7 +79,7 @@ export function PageHeader({ title, sub, back, action }: { title: ReactNode; sub
   return (
     <header className="mb-7">
       {back && <Link href={back.href} data-back className="-ml-1 mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-muted hover:text-ink"><Icon name="arrow-left" size={18} />{back.label}</Link>}
-      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-[2.1rem] leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl">{title}</h1>{sub && <p className="mt-2 max-w-xl text-muted">{sub}</p>}</div>{action}</div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-[2.1rem] leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl">{typeof title === "string" ? <Rise>{title}</Rise> : title}</h1>{sub && <p className="mt-2 max-w-xl text-muted">{sub}</p>}</div>{action}</div>
     </header>
   );
 }

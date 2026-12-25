@@ -126,7 +126,9 @@ The logo is two halves closing around one asset, and the app moves the same way.
 - `scene.tsx`: the photo at the top of a screen, and the sheet that slides over it. Profile never shows a stock person.
 - `plate.tsx`: a device's card. The card that is tapped becomes the card on the next screen, turns over for its QR code, and locks together when it is new. `tint.ts` gives it the device's colour.
 - `motion.tsx`: screens arrive from the side the person is moving towards.
-- Everything stops when the phone asks for reduced motion.
+- `live.tsx`: photos are filmed by a slow camera that never stops. Nothing starts until the photo has arrived, so slow connections see it too. People in `brand/photos/layers` are cut out and move nearer than their background.
+- `onboarding.tsx`: three shots that play by themselves, each acting its step out, with a pause button.
+- Everything keeps still when the phone asks for reduced motion, unless the person turns on the Motion switch in Profile or presses Play. A new animation must look finished without its keyframes, because that is what they see.
 
 ### Photos
 

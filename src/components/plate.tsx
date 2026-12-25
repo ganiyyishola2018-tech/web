@@ -17,6 +17,7 @@ export function PlateFace({ d, big, lock, heading, className }: { d: PlateData; 
   return (
     <div className={cx("plate rounded-3xl text-left", className)} style={tint(d.colour) as CSSProperties} data-lock={lock || undefined}>
       <span aria-hidden className="plate-half plate-half-a" /><span aria-hidden className="plate-half plate-half-b" />
+      <span aria-hidden className="glint" />
       <Mark onDark size={big ? 210 : 150} className="pointer-events-none absolute -right-8 -bottom-14 -z-10 opacity-[0.08]" />
       <div className={cx("plate-body flex h-full flex-col justify-between gap-3", big ? "min-h-[13.75rem] p-5 sm:p-6" : "p-4")}>
         <div className="flex items-start justify-between gap-3">
@@ -37,7 +38,7 @@ const Morph = ({ id, children }: { id: string; children: ReactNode }) => <ViewTr
 /** Devices, laid over each other like cards in a wallet. */
 export const PlateStack = ({ devices }: { devices: (PlateData & { id: string })[] }) => (
   <ul className="stack">{devices.map((d, i) => (
-    <li key={d.id} className={cx("relative", i > 0 && "-mt-5")}>
+    <li key={d.id} className={cx("relative", i > 0 && "-mt-5")} style={{ "--glint": `${1.6 + i * 0.5}s` } as CSSProperties}>
       <Link href={`/assets/${d.id}`} onClick={() => { tapped = d; }} className="block rounded-3xl transition-[translate,scale] duration-300 ease-(--ease-lock) hover:-translate-y-1.5 active:scale-[0.98] active:duration-100">
         <Morph id={d.id}><div className="rounded-3xl shadow-[0_-10px_24px_-14px_rgb(10_17_33/0.55)]"><PlateFace d={d} className={cx("ring-1 ring-white/12", i < devices.length - 1 ? "pb-5" : "")} /></div></Morph>
       </Link>
@@ -70,7 +71,7 @@ export function PlateDeck({ d, lock, qr, url }: { d: PlateData & { id: string };
   const act = "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-white/16 px-3 text-sm font-semibold transition-[scale,background-color] duration-150 hover:bg-white/26 active:scale-[0.97]";
   return (
     <div data-still>
-      <Morph id={d.id}><div className="flip rounded-3xl"><div className="flip-body" data-back={back || undefined}>
+      <Morph id={d.id}><div className="flip rounded-3xl"><div className="flip-body sway" data-back={back || undefined}>
         <div inert={back}><PlateFace d={d} big lock={lock} heading={!lock} className="h-full" /></div>
         <div inert={!back} className="plate rounded-3xl" style={tint(d.colour) as CSSProperties}><span aria-hidden className="plate-half plate-half-a" /><span aria-hidden className="plate-half plate-half-b" />
           <div className="flex h-full items-center gap-4 p-4 sm:gap-8 sm:p-6"><div role="img" aria-label={`QR code for ${d.reference}`} className="w-[46%] max-w-48 shrink-0 rounded-2xl bg-white p-2.5 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} />
