@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, person, sql, staff } from "./helpers";
+import { PASSWORD, person, sql, staff, totp } from "./helpers";
 test("signed-out visitors and ordinary users cannot reach private areas", async ({ page, browser }) => {
   for (const u of ["/home", "/assets"]) { await page.goto(u); await expect(page).toHaveURL(/\/signin\?next=/); }
   for (const u of ["/admin", "/admin/users"]) { await page.goto(u); await expect(page).toHaveURL(/\/admin\/signin\?next=/); }
@@ -34,4 +34,12 @@ test("the app never mentions the console, even to staff, and staff have their ow
 test("the console fits phones and wide screens", async ({ browser }) => {
   const s = await staff(browser, "Wale", "super_admin");
   for (const width of [320, 768, 1440]) { await s.page.setViewportSize({ width, height: 800 }); for (const u of ["", "/verifications", "/reports", "/disputes", "/appeals", "/moderation", "/dealers", "/devices", "/duplicates", "/users", "/staff", "/audit"]) { await s.page.goto(`/admin${u}`); await expect(s.page.getByRole("heading", { level: 1 })).toBeVisible(); expect(await s.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${u} at ${width}`).toBeLessThanOrEqual(0); } }
+});
+test("staff can set up an authenticator on the phone they are using", async ({ browser }) => {
+  const p = await person(browser, "Dayo", { width: 393, height: 851 }); await sql(`insert into admin_users (user_id, role) select id, 'auditor' from users where email = $1`, [p.email]);
+  await p.ctx.grantPermissions(["clipboard-read", "clipboard-write"]); await p.page.goto("/admin"); await p.page.getByRole("button", { name: "Set up authenticator" }).click();
+  const secret = await p.page.locator("code").innerText(), link = p.page.getByRole("link", { name: "Open in authenticator app" });
+  await expect(link).toBeVisible(); expect(await link.getAttribute("href")).toMatch(new RegExp(`^otpauth://totp/IDENTRA:.+[?]secret=${secret}&issuer=IDENTRA$`));
+  await p.page.getByRole("button", { name: "Copy key" }).click(); await expect(p.page.getByText("Copied")).toBeVisible(); expect(await p.page.evaluate(() => navigator.clipboard.readText())).toBe(secret);
+  await p.page.getByLabel("6-digit code").fill(totp(secret)); await p.page.getByRole("button", { name: "Continue" }).click(); await expect(p.page.getByRole("heading", { name: "Overview" })).toBeVisible();
 });

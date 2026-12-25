@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { ActionButton, api, Button, Dialog, FormError, Input, Password, Select, Textarea, useAction, useToast } from "./client";
+import { ActionButton, api, Button, CopyButton, Dialog, FormError, Input, Password, Select, Textarea, useAction, useToast } from "./client";
 import { Icon } from "./icon";
 import { SignOut } from "./nav";
-import { ConsoleMark, cx, type Variant } from "./ui";
+import { btn, ConsoleMark, cx, type Variant } from "./ui";
 
 export type NavItem = { href: string; label: string; icon: string; count?: number };
 export type NavGroup = { title?: string; items: NavItem[] };
@@ -67,7 +67,10 @@ export function TotpForm({ enrolled }: { enrolled: boolean }) {
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null), [qr, setQr] = useState(""), { busy, error, run, fieldError: f } = useAction();
   const start = () => run(async () => { const r = await api("POST", "staff/totp/start", {}); const { default: QR } = await import("qrcode"); setQr(await QR.toString(r.uri, { type: "svg", margin: 0 })); setSetup(r); });
   if (!enrolled && !setup) return <div className="grid gap-4"><p className="text-muted">Staff accounts need an authenticator app, such as Google Authenticator or 1Password.</p><FormError error={error} /><Button busy={busy} onClick={start}>Set up authenticator</Button></div>;
-  return <form method="post" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.currentTarget)); void run(() => api("POST", "staff/totp/check", b), () => window.location.assign("/admin")); }}>{setup && <><div className="mx-auto w-48 rounded-2xl bg-white p-4 [&_svg]:block" dangerouslySetInnerHTML={{ __html: qr }} /><p className="text-center text-sm text-muted">Scan this with your app, or enter the key<br /><code className="break-all text-ink select-all">{setup.secret}</code></p></>}<Input label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required error={f("code")} /><FormError error={error} /><Button type="submit" busy={busy}>Continue</Button></form>;
+  return <form method="post" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.currentTarget)); void run(() => api("POST", "staff/totp/check", b), () => window.location.assign("/admin")); }}>{setup && <div className="grid gap-5">
+    {/* A phone cannot scan its own screen, so there the app link and the key come first. */}
+    <div className="grid gap-3 lg:order-last"><a href={setup.uri} className={btn("primary", "md", "lg:hidden")}>Open in authenticator app</a><CopyButton value={setup.secret} label="Copy key" /><p className="text-center text-sm text-muted"><span className="lg:hidden">If nothing opens, copy the key. </span>In your app, choose <strong className="font-semibold text-ink">Enter a setup key</strong> and <strong className="font-semibold text-ink">Time based</strong>.<br /><code className="mt-1 inline-block break-all text-ink select-all">{setup.secret}</code></p></div>
+    <div className="grid justify-items-center gap-2"><p className="text-sm text-muted"><span className="lg:hidden">Using a second phone? Scan this with its app.</span><span className="hidden lg:inline">Scan this with your authenticator app.</span></p><div className="w-48 rounded-2xl bg-white p-4 [&_svg]:block" dangerouslySetInnerHTML={{ __html: qr }} /></div></div>}<Input label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required error={f("code")} /><FormError error={error} /><Button type="submit" busy={busy}>Continue</Button></form>;
 }
 
 /** Registrations per day. One series, so the title names it and there is no legend. */
