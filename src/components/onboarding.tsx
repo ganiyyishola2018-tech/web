@@ -13,7 +13,7 @@ const Scene = ({ step }: { step: number }) => (
   <div key={step} className="relative">
     <Photo {...PICS[step]} closing="load" eager sizes="(min-width: 448px) 26rem, 92vw" className="h-[19rem] rounded-3xl" />
     <div aria-hidden className="absolute inset-x-4 -bottom-4 grid gap-2">
-      {step === 0 && <p className={cx(chip, paper, "[animation-delay:0.85s]")}><Mark size={20} animate /><span className="ref">IDT-8K42-M91X</span></p>}
+      {step === 0 && <p className={cx(chip, paper, "[animation-delay:0.85s]")}><Mark size={20} animate className="[--c-ink:#101b32]" /><span className="ref">IDT-8K42-M91X</span></p>}
       {step === 1 && <><p className={cx(chip, paper, "[animation-delay:0.85s]")}><Icon name="circle-check" size={18} />No matching report</p><p className={cx(chip, paper, "ml-auto [animation-delay:1.05s]")}><Icon name="circle-dashed" size={18} />Ownership unverified</p></>}
       {step === 2 && <><p className={cx(chip, paper, "rounded-bl-sm [animation-delay:0.85s]")}>I found your laptop</p><p className={cx(chip, "ml-auto rounded-br-sm bg-[#2563eb] text-white [animation-delay:1.05s]")}>Thank you so much!</p></>}
     </div>
