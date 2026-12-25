@@ -14,7 +14,7 @@ const MAIN = [
 ];
 const SIDE = [MAIN[0], { href: "/assets", label: "My assets", icon: "package", also: [] }, MAIN[1], MAIN[2], MAIN[3], { href: "/messages", label: "Messages", icon: "message", also: [] }, { href: "/notifications", label: "Notifications", icon: "bell", also: [] }, MAIN[4]];
 
-export function AppNav({ layout, unread, staff, dealer }: { layout: "bottom" | "side"; unread: number; staff: boolean; dealer: boolean }) {
+export function AppNav({ layout, unread, dealer }: { layout: "bottom" | "side"; unread: number; dealer: boolean }) {
   const path = usePathname();
   const active = (i: { href: string; also: string[] }) => path === i.href || path.startsWith(i.href + "/") || (layout === "bottom" && i.also.some((a) => path.startsWith(a)));
   if (layout === "bottom") return (
@@ -26,12 +26,12 @@ export function AppNav({ layout, unread, staff, dealer }: { layout: "bottom" | "
       })}</ul>
     </nav>
   );
-  const items = [...SIDE, ...(dealer ? [{ href: "/dealer", label: "Dealer requests", icon: "store", also: [] }] : []), ...(staff ? [{ href: "/admin", label: "Admin console", icon: "dashboard", also: [] }] : [])];
+  const items = [...SIDE, ...(dealer ? [{ href: "/dealer", label: "Dealer requests", icon: "store", also: [] }] : [])];
   return <nav aria-label="Main"><ul className="grid gap-1">{items.map((i) => {
     const on = active(i);
     return <li key={i.href}><Link href={i.href} aria-current={on ? "page" : undefined} className={cx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.93rem] font-semibold", on ? "bg-blue-soft text-blue-ink" : "text-muted hover:bg-sunken hover:text-ink")}><Icon name={i.icon} />{i.label}{i.href === "/notifications" && unread > 0 && <span className="ml-auto rounded-full bg-red px-2 text-xs leading-5 font-bold text-white">{unread}</span>}</Link></li>;
   })}</ul></nav>;
 }
-export const SignOut = ({ className }: { className?: string }) => (
-  <button type="button" onClick={() => api("POST", "auth/signout", {}).finally(() => window.location.assign("/"))} className={cx("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[0.93rem] font-semibold text-muted hover:bg-sunken hover:text-ink", className)}><Icon name="logout" />Sign out</button>
+export const SignOut = ({ className, to = "/" }: { className?: string; to?: string }) => (
+  <button type="button" onClick={() => api("POST", "auth/signout", {}).finally(() => window.location.assign(to))} className={cx("flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[0.93rem] font-semibold text-muted hover:bg-sunken hover:text-ink", className)}><Icon name="logout" />Sign out</button>
 );

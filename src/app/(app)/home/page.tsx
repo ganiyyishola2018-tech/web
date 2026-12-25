@@ -15,7 +15,7 @@ export default async function Home() {
   const [devices, transfers, counts, activity] = await Promise.all([
     listDevices(u.id), incomingTransfers(u),
     db.one(`select (select count(*)::int from contact_requests where owner_id = $1 and status = 'pending') as contacts, (select count(*)::int from ownership_verifications where user_id = $1 and status = 'more_info') as more`, [u.id]),
-    db.many(`select id, title, body, href, created_at from notifications where user_id = $1 order by id desc limit 4`, [u.id]),
+    db.many(`select id, title, body, href, created_at from notifications where user_id = $1 and kind <> 'staff' order by id desc limit 4`, [u.id]),
   ]);
   const verified = devices.filter((d) => d.ownership_status === "verified").length;
   const reported = devices.filter((d) => ["reported_lost", "reported_stolen", "under_investigation"].includes(d.device_status));

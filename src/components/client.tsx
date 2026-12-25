@@ -124,7 +124,7 @@ export function Choice({ name, value, current, onChange, title, children, icon }
       <input type="radio" name={name} value={value} checked={on} onChange={() => onChange(value)} className="sr-only" />
       {icon && <Icon name={icon} className={cx("mt-0.5 shrink-0", on ? "text-blue-ink" : "text-muted")} />}
       <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{children && <span className="mt-0.5 block text-sm text-muted">{children}</span>}</span>
-      <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-blue bg-blue text-white" : "border-line-strong")}>{on && <Icon name="check" size={13} strokeWidth={3} />}</span>
+      <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-blue bg-blue text-on-blue" : "border-line-strong")}>{on && <Icon name="check" size={13} strokeWidth={3} />}</span>
     </label>
   );
 }

@@ -21,7 +21,7 @@ Keep clear space equal to the core square on every side. Smallest size: 16 px on
 
 | Name | Hex | Means |
 |---|---|---|
-| Midnight Navy | `#101B32` | Text, identity plates, admin navigation |
+| Midnight Navy | `#101B32` | Text, identity plates |
 | Electric Blue | `#2563EB` | Actions and links |
 | Cloud White | `#F8FAFC` | Background |
 | Trust Green | `#16A36A` | Verified, recovered |

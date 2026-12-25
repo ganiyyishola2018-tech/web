@@ -18,8 +18,10 @@ export const Logo = ({ onDark, size = 26 }: { onDark?: boolean; size?: number })
   <span className="inline-flex items-center gap-2.5"><Mark size={size} onDark={onDark} /><span className={cx("font-display text-[1.05rem] font-extrabold tracking-[0.09em]", onDark ? "text-white" : "text-ink")}>IDENTRA</span></span>
 );
 
+export const ConsoleMark = () => <span className="inline-flex items-center gap-2.5"><Mark size={22} onDark /><span className="text-[0.95rem] font-bold tracking-[0.06em]">IDENTRA</span><span className="rounded-sm border border-line-strong px-1.5 py-0.5 text-xs leading-none font-semibold">Staff</span></span>;
+
 const variants = {
-  primary: "bg-blue text-white hover:brightness-110 active:brightness-95", dark: "bg-plate text-white hover:bg-plate-2",
+  primary: "bg-blue text-on-blue hover:brightness-110 active:brightness-95", dark: "bg-plate text-white hover:bg-plate-2",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-sunken", ghost: "text-ink hover:bg-sunken",
   danger: "bg-red text-white hover:brightness-110", "danger-ghost": "text-red-ink hover:bg-red-soft",
 };

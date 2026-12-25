@@ -8,15 +8,15 @@ import { LinkButton, Logo } from "./ui";
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
-/** The signed-in frame: a bottom bar in thumb reach on phones, a side rail on wide screens. */
+/** The signed-in frame. It never mentions the staff console, even to staff: a bottom bar in thumb reach on phones, a side rail on wide screens. */
 export async function AppShell({ user, children, wide }: { user: User; children: ReactNode; wide?: boolean }) {
-  const { n } = await db.one(`select count(*)::int as n from notifications where user_id = $1 and read_at is null`, [user.id]);
+  const { n } = await db.one(`select count(*)::int as n from notifications where user_id = $1 and read_at is null and kind <> 'staff'`, [user.id]);
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[15.5rem_1fr]">
       <a href="#main" className="sr-only z-50 rounded-xl bg-plate px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface px-3 py-6 lg:flex">
         <Link href="/home" className="mb-7 px-3"><Logo /></Link>
-        <AppNav layout="side" unread={n} staff={!!user.staff} dealer={user.isDealer} />
+        <AppNav layout="side" unread={n} dealer={user.isDealer} />
         <div className="mt-auto border-t border-line pt-3"><p className="truncate px-3 text-sm font-semibold">{user.fullName}</p><SignOut /></div>
       </aside>
       <div className="min-w-0">
@@ -29,7 +29,7 @@ export async function AppShell({ user, children, wide }: { user: User; children:
         </header>
         <main id="main" className={`mx-auto w-full px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16 ${wide ? "max-w-5xl" : "max-w-2xl"}`}>{children}</main>
       </div>
-      <AppNav layout="bottom" unread={n} staff={false} dealer={false} />
+      <AppNav layout="bottom" unread={n} dealer={false} />
     </div>
   );
 }

@@ -16,12 +16,14 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 async function currentTheme() {
-  const user = await currentUser().catch(() => null), saved = (await cookies()).get("theme")?.value;
+  const user = await currentUser().catch(() => null), saved = (await cookies()).get("theme")?.value, path = (await headers()).get("x-path") ?? "";
+  // The console has its own look. People without staff access see the ordinary not-found page there instead.
+  if (/^\/admin\/signin(\?|$)/.test(path) || (/^\/admin(\/|\?|$)/.test(path) && (!user || user.staff))) return "console";
   return user?.theme ?? (saved === "dark" || saved === "system" ? saved : "light");
 }
 export async function generateViewport(): Promise<Viewport> {
   const t = await currentTheme(), light = "#F8FAFC", dark = "#0A1121";
-  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "dark" ? dark : light };
+  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "console" ? "#171A1D" : t === "dark" ? dark : light };
 }
 
 /**

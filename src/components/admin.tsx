@@ -2,19 +2,36 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { ActionButton, api, Button, Dialog, FormError, Input, Select, Textarea, useAction, useToast } from "./client";
+import { ActionButton, api, Button, Dialog, FormError, Input, Password, Select, Textarea, useAction, useToast } from "./client";
 import { Icon } from "./icon";
-import { cx, Logo, type Variant } from "./ui";
+import { SignOut } from "./nav";
+import { ConsoleMark, cx, type Variant } from "./ui";
 
 export type NavItem = { href: string; label: string; icon: string; count?: number };
-export function AdminNav({ items, who, role }: { items: NavItem[]; who: string; role: string }) {
+export type NavGroup = { title?: string; items: NavItem[] };
+/** The console frame: one bar across the top, then work, records and control down the side. */
+export function AdminNav({ groups, who, role }: { groups: NavGroup[]; who: string; role: string }) {
   const path = usePathname(), [open, set] = useState(false);
-  const list = <ul className="grid gap-0.5">{items.map((i) => { const on = i.href === "/admin" ? path === i.href : path.startsWith(i.href); return <li key={i.href}><Link href={i.href} onClick={() => set(false)} aria-current={on ? "page" : undefined} className={cx("flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.93rem] font-medium", on ? "bg-white/14 font-semibold text-white" : "text-white/75 hover:bg-white/8 hover:text-white")}><Icon name={i.icon} size={19} />{i.label}{!!i.count && <span className="ml-auto rounded-full bg-white/18 px-2 text-xs leading-5 font-bold text-white tabular-nums">{i.count}</span>}</Link></li>; })}</ul>;
-  const foot = <div className="border-t border-white/15 pt-3"><p className="truncate px-3 text-sm font-semibold text-white">{who}</p><p className="px-3 text-sm text-white/65">{role}</p><Link href="/home" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.93rem] text-white/75 hover:bg-white/8"><Icon name="arrow-left" size={19} />Back to the app</Link></div>;
+  const list = <div className="grid gap-5">{groups.map((g) => <div key={g.title ?? ""}>{g.title && <h2 className="mb-1 px-2.5 text-[0.8rem] font-medium text-muted">{g.title}</h2>}<ul className="grid gap-px">{g.items.map((i) => { const on = i.href === "/admin" ? path === i.href : path.startsWith(i.href); return <li key={i.href}><Link href={i.href} onClick={() => set(false)} aria-current={on ? "page" : undefined} className={cx("flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium lg:min-h-9", on ? "bg-plate text-ink" : "text-muted hover:bg-sunken hover:text-ink")}><Icon name={i.icon} size={17} />{i.label}{!!i.count && <span className="ml-auto font-semibold text-ink tabular-nums">{i.count}</span>}</Link></li>; })}</ul></div>)}</div>;
   return (<>
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 overflow-y-auto bg-plate px-3 py-6 lg:flex"><Link href="/admin" className="px-3"><Logo onDark /></Link><nav aria-label="Admin" className="flex-1">{list}</nav>{foot}</aside>
-    <header className="sticky top-0 z-30 bg-plate lg:hidden"><div className="flex h-16 items-center justify-between px-4"><Link href="/admin"><Logo onDark /></Link><button type="button" aria-expanded={open} onClick={() => set(!open)} className="min-h-11 rounded-lg px-3 font-semibold text-white hover:bg-white/10">{open ? "Close" : "Menu"}</button></div>{open && <nav aria-label="Admin" className="max-h-[80dvh] overflow-y-auto border-t border-white/15 p-3">{list}<div className="mt-3">{foot}</div></nav>}</header>
+    <a href="#main" className="sr-only z-50 rounded-lg bg-plate px-4 py-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
+    <header className="sticky top-0 z-30 border-b border-line bg-surface"><div className="flex h-14 items-center justify-between gap-4 px-4 lg:px-5">
+      <Link href="/admin" aria-label="Console overview" className="flex"><ConsoleMark /></Link>
+      <div className="hidden min-w-0 items-center gap-4 lg:flex"><p className="truncate text-sm"><span className="font-semibold">{who}</span> <span className="text-muted">{role}</span></p><div><SignOut to="/admin/signin" className="lg:min-h-9" /></div></div>
+      <button type="button" aria-expanded={open} onClick={() => set(!open)} className="min-h-11 rounded-lg px-3 text-sm font-semibold hover:bg-sunken lg:hidden">{open ? "Close" : "Menu"}</button></div>
+      {open && <nav aria-label="Admin" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-line p-3 lg:hidden">{list}<div className="mt-4 border-t border-line pt-3"><p className="px-3 text-sm"><span className="font-semibold">{who}</span> <span className="text-muted">{role}</span></p><SignOut to="/admin/signin" /></div></nav>}
+    </header>
+    <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] overflow-y-auto border-r border-line px-2.5 py-4 lg:block"><nav aria-label="Admin">{list}</nav></aside>
   </>);
+}
+export function StaffSignIn({ next }: { next: string }) {
+  const { busy, error, run, fieldError: f } = useAction();
+  return <><h1 className="mb-1 text-2xl font-bold">Staff sign in</h1><p className="mb-6 text-sm text-muted">Sign-ins and decisions made here are recorded.</p>
+    <form method="post" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.currentTarget)); void run(() => api("POST", "staff/signin", b), () => window.location.assign(next)); }}>
+      <Input label="Email" name="email" type="email" autoComplete="email" inputMode="email" required error={f("email")} />
+      <Password name="password" autoComplete="current-password" required error={f("password")} />
+      <FormError error={error} /><Button type="submit" busy={busy}>Sign in</Button>
+    </form></>;
 }
 
 /** Claims or releases a case. Evidence stays locked until it is claimed. */

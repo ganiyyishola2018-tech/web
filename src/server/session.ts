@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { env } from "@/lib/env";
 import { keyedHash, newToken, sha256 } from "@/lib/crypto";
 import { db, type Db } from "./db";
@@ -67,10 +68,17 @@ export async function pageUser(): Promise<User> {
   redirect(`/signin?next=${encodeURIComponent(path)}`);
 }
 
+/** Titles are sent even with the not-found page, so people without staff access must not get the console's. */
+export async function consoleMetadata(): Promise<Metadata> {
+  const u = await currentUser(), title = u && !u.staff ? { default: "Page not found", template: "Page not found | IDENTRA" } : { default: "Console", template: "%s | IDENTRA Staff" };
+  return { title, robots: { index: false } };
+}
+
 export async function pageStaff(p: Permission) {
-  const u = await pageUser();
-  if (!u.staff) redirect("/home");
-  if (!u.staff.mfaReady) redirect("/staff-check");
+  const u = await currentUser();
+  if (!u) redirect(`/admin/signin?next=${encodeURIComponent((await headers()).get("x-path") ?? "/admin")}`);
+  if (!u.staff) notFound(); // to anyone else the console does not exist
+  if (!u.staff.mfaReady) redirect("/admin/check");
   if (!can(u.staff.role, p)) redirect("/admin/no-access");
   return { ...u, staff: u.staff };
 }

@@ -81,7 +81,7 @@ test("a finder and the owner talk without seeing who the other is", async () => 
 test("after recovery she transfers it, and the verified status moves with it", async ({ page }) => {
   await ada.goto("/report"); await ada.getByRole("link", { name: /RPT-/ }).first().click(); await ada.getByRole("button", { name: "I have it back" }).click();
   const yes = ada.getByRole("dialog").getByRole("button").last(); if (await yes.isVisible().catch(() => false)) await yes.click();
-  await expect(ada.getByText("Recovered").first()).toBeVisible();
+  await expect(ada.getByText("Marked as recovered")).toBeVisible(); // the dialog itself says "recovered", so wait for the result
   await ada.goto(`${home}/transfer`); await ada.getByLabel("New owner's email").fill(ben.email); await ada.getByLabel("Your password").fill(PASSWORD); await ada.getByRole("button", { name: "Send transfer request" }).click();
   await expect(ada.getByText(`Waiting for ${ben.email}`)).toBeVisible();
   await ben.page.goto("/notifications"); await ben.page.locator('a[href^="/transfers/"]').first().click();

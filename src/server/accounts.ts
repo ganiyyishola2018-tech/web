@@ -88,12 +88,14 @@ export async function verifyEmail(email: string, code: string, m: Meta) {
 }
 
 const DUMMY = hashPassword("a password nobody has");
-export async function signIn(email: string, password: string, m: Meta): Promise<{ token: string } | { needsVerification: true }> {
+export async function signIn(email: string, password: string, m: Meta, staffOnly = false): Promise<{ token: string } | { needsVerification: true }> {
   await limit("signin-ip", m.ip, 30, 900);
   await limit("signin-email", email, 10, 900);
   const u = await db.one(`select id, password_hash, email_verified_at, status, suspended_reason from users where email = $1`, [email]);
   const ok = await verifyPassword(password, u?.password_hash ?? (await DUMMY));
   if (!u || !ok || u.status === "deleted") throw new AppError(401, "bad_credentials", "That email and password do not match.");
+  // The same answer as a wrong password, so the staff door does not say who works here.
+  if (staffOnly && !(await db.one(`select 1 from admin_users where user_id = $1 and active`, [u.id]))) throw new AppError(401, "bad_credentials", "That email and password do not match.");
   if (u.status === "suspended") throw new AppError(403, "suspended", "This account is suspended. Contact support if you think this is a mistake.");
   if (!u.email_verified_at) {
     await limit("resend-email", email, 5, 3600);

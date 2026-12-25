@@ -21,7 +21,7 @@ npm run dev                  # http://localhost:3000
 ```
 
 - Email is not sent until you set `SMTP_URL`. On localhost, read it at `/dev/inbox`.
-- The seed prints sample accounts for every role. The staff console is at `/admin`.
+- The seed prints sample accounts for every role. The staff console is at `/admin`, with its own sign-in. Nothing in the app links to it, and people without staff access get the not-found page there.
 - `STAFF_MFA=off` skips the staff authenticator on localhost only.
 
 ## Test it
@@ -47,7 +47,7 @@ Both suites wipe their own database and refuse any database without `test` or `e
 2. In [Render](https://dashboard.render.com), choose **New**, then **Blueprint**, and connect this repository.
 3. Enter `RESEND_API_KEY`, and as `FIRST_ADMIN_EMAIL` the same address as your Resend account. Apply.
 4. When the service is live, open its **Environment** page and copy `DATA_ENCRYPTION_KEY` and `IDENTIFIER_LOOKUP_KEY` into a password manager.
-5. Open the site and sign up with that same address. Confirming it makes you the first super admin; the staff console then asks you to set up an authenticator app.
+5. Open the site and sign up with that same address. Confirming it makes you the first super admin. Then open `/admin` (the app does not link to it) and set up an authenticator app.
 
 **Before real people use it:** buy a domain and verify it in Resend, set `MAIL_FROM` to an address on it, add it to the Render service and set `APP_URL` to it, and change both `plan` values in `render.yaml` to paid plans. Move evidence to a private bucket (`STORAGE_DRIVER=s3`) before the database grows large; files already stored in the database must be copied across first.
 

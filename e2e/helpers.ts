@@ -51,7 +51,7 @@ export function totp(secret: string) {
 export async function staff(browser: Browser, name: string, role: string) {
   const p = await person(browser, name, { width: 1280, height: 850 });
   await sql(`insert into admin_users (user_id, role) select id, $2::staff_role from users where email = $1`, [p.email, role]);
-  await p.page.goto("/admin"); await expect(p.page).toHaveURL(/staff-check/);
+  await p.page.goto("/admin"); await expect(p.page).toHaveURL(/\/admin\/check/);
   await p.page.getByRole("button", { name: "Set up authenticator" }).click();
   await p.page.getByLabel("6-digit code").fill(totp(await p.page.locator("code").innerText()));
   await p.page.getByRole("button", { name: "Continue" }).click();

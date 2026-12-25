@@ -123,7 +123,7 @@ export const endpoints: Record<string, Endpoint> = {
   }),
 
   // notifications
-  "GET notifications/unread": read("user", (c) => db.one(`select count(*)::int as n from notifications where user_id = $1 and read_at is null`, [c.user.id])),
+  "GET notifications/unread": read("user", (c) => db.one(`select count(*)::int as n from notifications where user_id = $1 and read_at is null and kind <> 'staff'`, [c.user.id])),
   "POST notifications/read": on("user", z.object({ id: z.number().int().optional() }), (c) => db.one(`update notifications set read_at = now() where user_id = $1 and read_at is null and ($2::bigint is null or id = $2)`, [c.user.id, c.body.id ?? null])),
   "POST push": on("user", z.object({ endpoint: z.url().max(1000).refine((u) => /^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|mozilla\.com|windows\.com|push\.apple\.com)\//.test(u), "This push service is not supported."), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) }), (c) => {
     if (!env.vapid) throw bad("Push notifications are not configured.", "unavailable");
@@ -136,6 +136,11 @@ export const endpoints: Record<string, Endpoint> = {
   "POST dealers/requests/:id": on("user", z.object({ decision: z.enum(["confirmed", "declined"]), note: optional(500) }), (c) => own.dealerAnswer(c.user, c.p.id, c.body.decision, c.body.note)),
 
   // staff
+  "POST staff/signin": open(z.object({ email, password: z.string().min(1, "Enter your password.").max(200) }), async (c) => {
+    const r = await acc.signIn(c.body.email, c.body.password, meta(c), true);
+    if ("needsVerification" in r) return r;
+    await setSessionCookie(r.token);
+  }),
   "POST staff/totp/start": on("staff-mfa", none, (c) => acc.startStaffTotp(c.user)),
   "POST staff/totp/check": on("staff-mfa", z.object({ code }), (c) => acc.checkStaffTotp(c.user, c.body.code)),
   ...Object.fromEntries(([["verification", "verifications.decide"], ["report", "reports.decide"], ["dispute", "disputes.decide"], ["appeal", "appeals.decide"]] as const).map(([type, perm]) =>
