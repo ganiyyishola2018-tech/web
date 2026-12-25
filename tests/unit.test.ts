@@ -73,3 +73,12 @@ describe("edges", () => {
     expect(can("investigator", "staff.manage")).toBe(false);
   });
 });
+
+describe("local-only switches", () => {
+  it("are ignored on a public address", async () => {
+    const { env } = await import("@/lib/env"), was = process.env.APP_URL;
+    process.env.DEV_INBOX = "1";
+    for (const [url, on] of [["http://localhost:3000", true], ["https://identra.example", false], ["http://localhost.evil.example", false], ["https://localhost", false]] as const) { process.env.APP_URL = url; expect(env.devInbox).toBe(on); }
+    process.env.APP_URL = was;
+  });
+});

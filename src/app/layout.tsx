@@ -15,14 +15,18 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: { capable: true, title: "IDENTRA", statusBarStyle: "default" }, formatDetection: { telephone: false },
   };
 }
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F8FAFC" }, { media: "(prefers-color-scheme: dark)", color: "#0A1121" }] };
+async function currentTheme() {
+  const user = await currentUser().catch(() => null), saved = (await cookies()).get("theme")?.value;
+  return user?.theme ?? (saved === "dark" || saved === "system" ? saved : "light");
+}
+export async function generateViewport(): Promise<Viewport> {
+  const t = await currentTheme(), light = "#F8FAFC", dark = "#0A1121";
+  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: t === "system" ? [{ media: "(prefers-color-scheme: light)", color: light }, { media: "(prefers-color-scheme: dark)", color: dark }] : t === "dark" ? dark : light };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await currentUser().catch(() => null);
-  const saved = (await cookies()).get("theme")?.value;
-  const theme = user?.theme ?? (saved === "dark" || saved === "system" ? saved : "light");
   return (
-    <html lang="en" data-theme={theme}>
+    <html lang="en" data-theme={await currentTheme()}>
       <body><Toasts>{children}</Toasts><Pwa /></body>
     </html>
   );

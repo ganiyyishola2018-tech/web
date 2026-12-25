@@ -6,7 +6,7 @@ import { keyedHash, newToken, sha256 } from "@/lib/crypto";
 import { db, type Db } from "./db";
 import { can, type Permission, type StaffRole } from "./permissions";
 
-export const SESSION_COOKIE = env.appUrl.startsWith("https://") ? "__Host-identra" : "identra";
+const cookieName = () => env.appUrl.startsWith("https://") ? "__Host-identra" : "identra";
 const DAYS = 30;
 const STAFF_MFA_HOURS = 12;
 
@@ -24,12 +24,12 @@ export async function createSession(t: Db, userId: string, meta: { userAgent?: s
 }
 
 export async function setSessionCookie(token: string) {
-  (await cookies()).set(SESSION_COOKIE, token, {
+  (await cookies()).set(cookieName(), token, {
     httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), path: "/", maxAge: DAYS * 86_400,
   });
 }
 export const clearSessionCookie = async () => {
-  (await cookies()).set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), path: "/", maxAge: 0 });
+  (await cookies()).set(cookieName(), "", { httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), path: "/", maxAge: 0 });
 };
 
 export async function userFromToken(token: string): Promise<User | null> {
@@ -56,7 +56,7 @@ export async function userFromToken(token: string): Promise<User | null> {
 /** Browser sessions use the cookie. Native clients may send the same token as a bearer header. */
 export const currentUser = cache(async (): Promise<User | null> => {
   const auth = (await headers()).get("authorization");
-  const token = auth?.startsWith("Bearer ") ? auth.slice(7) : (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = auth?.startsWith("Bearer ") ? auth.slice(7) : (await cookies()).get(cookieName())?.value;
   return token ? userFromToken(token) : null;
 });
 

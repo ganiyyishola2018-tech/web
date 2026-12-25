@@ -57,13 +57,13 @@ export function TotpForm({ enrolled }: { enrolled: boolean }) {
 export function DailyChart({ data }: { data: { day: string; n: number }[] }) {
   const [at, setAt] = useState<number | null>(null), max = Math.max(4, ...data.map((d) => d.n)), top = Math.ceil(max / 4) * 4, W = 720, H = 200, w = W / data.length;
   const y = (n: number) => (H - 8) * (1 - n / top) + 7, label = (d: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(d));
-  return <div><div className="relative pl-7" onPointerLeave={() => setAt(null)}>
-    {[0, top / 2, top].map((t) => <span key={t} aria-hidden className="absolute left-0 w-5 -translate-y-1/2 text-right text-xs text-muted tabular-nums" style={{ top: `${(y(t) / H) * 100}%` }}>{t}</span>)}
+  return <div><div className="pl-7" onPointerLeave={() => setAt(null)}><div className="relative">
+    {[0, top / 2, top].map((t) => <span key={t} aria-hidden className="absolute -left-7 w-5 -translate-y-1/2 text-right text-xs text-muted tabular-nums" style={{ top: `${(y(t) / H) * 100}%` }}>{t}</span>)}
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-44 w-full sm:h-52" role="img" aria-label={`Registrations per day over 30 days, ${data.reduce((a, d) => a + d.n, 0)} in total`}>
       {[0, top / 2, top].map((t) => <line key={t} x1={0} x2={W} y1={y(t)} y2={y(t)} stroke="var(--c-line)" vectorEffect="non-scaling-stroke" />)}
       {data.map((d, i) => { const h = y(0) - y(d.n), x = i * w + 2, bw = w - 4, r = Math.min(4, h); return <g key={d.day} onPointerEnter={() => setAt(i)}><rect x={i * w} y={0} width={w} height={H} fill="transparent" />{h > 0 && <path d={`M${x} ${y(0)}V${y(d.n) + r}a${r} ${r} 0 0 1 ${r}-${r}h${bw - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}V${y(0)}Z`} fill="var(--c-blue)" opacity={at === null || at === i ? 1 : 0.45} />}</g>; })}
     </svg>
     {at !== null && <p className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-plate px-2.5 py-1.5 text-sm font-medium whitespace-nowrap text-white" style={{ left: `${Math.min(90, Math.max(10, ((at + 0.5) / data.length) * 100))}%` }}>{label(data[at].day)}: {data[at].n}</p>}
-    <div aria-hidden className="mt-1.5 flex justify-between text-xs text-muted">{[0, 14, 29].map((i) => <span key={i}>{data[i] && label(data[i].day)}</span>)}</div>
+    </div><div aria-hidden className="mt-1.5 flex justify-between text-xs text-muted">{[0, 14, 29].map((i) => <span key={i}>{data[i] && label(data[i].day)}</span>)}</div>
   </div><details className="mt-2 text-sm"><summary className="inline-block py-1 font-medium text-muted hover:text-ink">Show as a table</summary><table className="mt-1 w-full max-w-xs"><thead><tr className="text-left text-muted"><th className="py-1 font-medium">Day</th><th className="py-1 text-right font-medium">Registrations</th></tr></thead><tbody>{data.filter((d) => d.n).map((d) => <tr key={d.day}><td className="py-0.5">{label(d.day)}</td><td className="text-right tabular-nums">{d.n}</td></tr>)}</tbody></table></details></div>;
 }
