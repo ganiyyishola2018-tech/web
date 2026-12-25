@@ -50,7 +50,7 @@ export function ResultCard({ r }: { r: PublicResult }) {
         <p className="mt-3 text-sm text-muted">{r.identification === "alternative" ? "This item has no manufacturer number on record. It was described with photos and markings, so the match cannot be confirmed by number." : "Make sure the brand, model and colour match the device in your hand."}</p>
       </div>
       {r.contactable && <div className="grid gap-2 border-t border-line p-5"><p className="font-semibold">Do you have this device?</p><p className="text-sm text-muted">Send its owner a protected message. Neither of you sees the other&apos;s contact details.</p><LinkButton href={`/contact/${r.reference}`} className="mt-1"><Icon name="message" />Contact the owner</LinkButton></div>}
-      <div className="border-t border-line px-5 py-4 text-sm"><a href={`/disputes/new?ref=${r.reference}`} className="link">This is my device, or the report is wrong</a></div>
+      <div className="border-t border-line px-5 py-4 text-sm"><a href={`/disputes/new?ref=${r.reference}`} className="link inline-block py-1">{r.reportBasis ? "This is my device, or the report is wrong" : "This device belongs to me"}</a></div>
     </article>
   );
 }

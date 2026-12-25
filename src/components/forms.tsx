@@ -69,6 +69,12 @@ export function ContactForm({ reference }: { reference: string }) {
     <Textarea label="Message" name="message" required minLength={10} maxLength={1000} error={f("message")} hint="Say where you saw the device. Leave out your phone number and address for now." /><FormError error={error} /><Button type="submit" busy={busy}>Send to the owner</Button></form>;
 }
 
+/** Re-reads the page while the person waits for someone else to act. */
+export function Refresh({ seconds = 6 }: { seconds?: number }) {
+  const router = useRouter();
+  useEffect(() => { const t = setInterval(() => { if (!document.hidden) router.refresh(); }, seconds * 1000); return () => clearInterval(t); }, [router, seconds]);
+  return null;
+}
 type Msg = { id: number; body: string; mine: boolean; created_at: string };
 export function Conversation({ id, initial }: { id: string; initial: Msg[] }) {
   const [msgs, setMsgs] = useState(initial), [text, setText] = useState(""), { busy, error, run } = useAction(), end = useRef<HTMLDivElement>(null), last = useRef(initial.at(-1)?.id ?? 0), router = useRouter();

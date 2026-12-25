@@ -55,6 +55,7 @@ await rep.createReport(ada, { deviceId: laptop.id, kind: "lost", date: today, lo
 await con.requestContact(cleo, { reference: laptop.reference, reason: "found", message: "Hi, I found a black ThinkPad on the 42 bus this morning. I would like to return it." });
 await rep.openDispute(cleo, { reference: stolen.reference, kind: "false_report", statement: "Sample claim: I bought this phone from the person who reported it, and I have the messages.", fileIds: [] });
 await db.one(`update users set created_at = now() - interval '40 days' where is_sample`);
+await db.many(`update devices d set created_at = now() - (x.n * 4 + 2) * interval '1 day' from (select id, row_number() over (order by reference) as n from devices where is_sample) x where x.id = d.id`);
 console.log(`Sample data is ready. Every sample account uses the password ${PASSWORD}
   ada@sample.test, ben@sample.test, cleo@sample.test
   ${admin.email} (super admin), ${verifier.email}, ${investigator.email}, support@sample.test, auditor@sample.test

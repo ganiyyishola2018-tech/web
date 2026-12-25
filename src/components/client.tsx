@@ -40,7 +40,9 @@ async function shrink(f: File): Promise<Blob> {
     const k = Math.min(1, 1800 / Math.max(img.width, img.height));
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); // JPEG has no transparency
+    g.drawImage(img, 0, 0, c.width, c.height);
     return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no()), "image/jpeg", 0.84));
   } catch { return f; }
 }
@@ -94,7 +96,7 @@ function Wrap({ id, label, hint, error, optional, children }: FieldBase & { id: 
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.93rem] font-semibold">{label}{optional && <span className="text-sm font-normal text-muted">Optional</span>}</label>
       {children}
-      {error ? <p id={`${id}-m`} className="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-ink"><Icon name="circle-alert" size={16} className="mt-0.5 shrink-0" />{error}</p> : hint && <p id={`${id}-m`} className="mt-1.5 text-sm text-muted">{hint}</p>}
+      {error ? <p id={`${id}-m`} role={error ? "alert" : undefined} className="mt-1.5 flex items-start gap-1.5 text-sm font-medium text-red-ink"><Icon name="circle-alert" size={16} className="mt-0.5 shrink-0" />{error}</p> : hint && <p id={`${id}-m`} role={error ? "alert" : undefined} className="mt-1.5 text-sm text-muted">{hint}</p>}
     </div>
   );
 }

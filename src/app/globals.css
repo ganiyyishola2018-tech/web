@@ -51,7 +51,9 @@
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
   body { @apply bg-canvas text-ink font-sans antialiased; font-size: 1rem; line-height: 1.5; }
-  h1, h2, h3 { @apply font-display; text-wrap: balance; letter-spacing: -0.015em; }
+  /* Long names wrap or truncate inside grid cells instead of widening the page. */
+  .grid > * { min-width: 0; }
+  h1, h2, h3 { @apply font-display; overflow-wrap: anywhere; text-wrap: balance; letter-spacing: -0.015em; }
   p { text-wrap: pretty; }
   button, summary, [role="button"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }

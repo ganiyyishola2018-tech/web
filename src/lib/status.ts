@@ -40,3 +40,9 @@ export const OUTCOME: Record<string, string> = {
 };
 export const DISCLAIMER = "No matching report found means this device has no matching report in IDENTRA's records. It does not guarantee that the device is genuine, legally owned or free from reports in external databases.";
 export const REGISTRATION_NOTE = "Registration records a device in your account. It is not proof of legal ownership.";
+/** Turns an audit action such as "verification.approve" into words for staff. */
+const DONE: Record<string, string> = { approve: "approved", reject: "rejected", more_info: "more evidence requested", claim: "claimed", release: "released" };
+export function actionLabel(action: string) {
+  const [a, ...rest] = action.split("."), t = [a, ...rest.map((x) => DONE[x] ?? x)].join(" ").replace(/_/g, " ");
+  return (rest.length ? t : (DONE[action] ?? t)).replace(/^./, (c) => c.toUpperCase());
+}
