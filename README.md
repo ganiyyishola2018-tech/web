@@ -118,6 +118,10 @@ Rules worth knowing before you change something:
 | Auditor | Read the audit log. No personal details |
 | Super admin | Everything, including staff access |
 
+### Photos
+
+Photographs of people live in `brand/photos`, with their sources and usage rules in its README. Swap a file, run `npm run photos:build`, commit. They come from Pexels: before a commercial launch, replace them with photos that have signed model releases.
+
 ### Mobile
 
 People install the app from the browser: **Add to Home Screen** on iPhone, **Install app** on Android. On iPhone, push needs iOS 16.4 or later and the installed app. For store listings, wrap the site (for example with Capacitor) or build a native client on `/api/v1`, which accepts `Authorization: Bearer` session tokens as well as cookies.

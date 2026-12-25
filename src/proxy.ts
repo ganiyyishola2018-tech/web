@@ -20,4 +20,4 @@ export function proxy(req: NextRequest) {
   res.headers.set("Content-Security-Policy", csp);
   return res;
 }
-export const config = { matcher: [{ source: "/((?!api|_next/static|_next/image|icons|sw.js|offline.html|icon.svg|apple-icon.png|manifest.webmanifest).*)" }] };
+export const config = { matcher: [{ source: "/((?!api|_next/static|_next/image|icons|photos|sw.js|offline.html|icon.svg|apple-icon.png|manifest.webmanifest).*)" }] };

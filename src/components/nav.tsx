@@ -19,9 +19,9 @@ export function AppNav({ layout, unread, dealer }: { layout: "bottom" | "side"; 
   const active = (i: { href: string; also: string[] }) => path === i.href || path.startsWith(i.href + "/") || (layout === "bottom" && i.also.some((a) => path.startsWith(a)));
   if (layout === "bottom") return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-5">{MAIN.map((i) => {
+      <ul className="relative mx-auto grid max-w-lg grid-cols-5 [&>li]:relative">{MAIN.some(active) && <span aria-hidden className="absolute top-0 left-0 flex w-1/5 justify-center transition-transform duration-200 ease-out" style={{ transform: `translateX(${MAIN.findIndex(active) * 100}%)` }}><span className="h-[3px] w-8 rounded-b-full bg-blue" /></span>}{MAIN.map((i) => {
         const on = active(i), key = i.href === "/register";
-        return <li key={i.href}><Link href={i.href} aria-current={on ? "page" : undefined} className={cx("flex h-[4.25rem] flex-col items-center justify-center gap-1 text-[0.72rem] font-semibold", on ? "text-blue-ink" : "text-muted")}>
+        return <li key={i.href}><Link href={i.href} aria-current={on ? "page" : undefined} className={cx("flex h-[4.25rem] transition-colors flex-col items-center justify-center gap-1 text-[0.72rem] font-semibold", on ? "text-blue-ink" : "text-muted")}>
           <span className={cx("grid place-items-center", key ? "h-8 w-12 rounded-xl bg-blue text-white" : "h-7")}><Icon name={i.icon} size={key ? 21 : 23} strokeWidth={on || key ? 2.3 : 1.9} /></span>{i.label}</Link></li>;
       })}</ul>
     </nav>

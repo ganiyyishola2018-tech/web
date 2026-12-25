@@ -53,8 +53,11 @@
   --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --shadow-card: var(--shadow);
   --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-close: close-left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-page: page 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-lock: lock 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+@keyframes page { from { opacity: 0; transform: translateY(6px); } }
+@keyframes lock { from { opacity: 0; transform: scale(0.94); } }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes half-in-a { from { transform: translate(-9px, -9px); opacity: 0; } }
 @keyframes half-in-b { from { transform: translate(9px, 9px); opacity: 0; } }
@@ -62,6 +65,42 @@
 .mark-in path:nth-of-type(1) { animation: half-in-a 0.7s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .mark-in path:nth-of-type(2) { animation: half-in-b 0.7s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .mark-in rect { transform-origin: 32px 32px; animation: core-in 0.45s 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/*
+ * Photographs close like the mark: two halves slide in from opposite corners and lock. Only transform and
+ * opacity move. The whole picture sits underneath and takes over once they meet, which hides the seam.
+ */
+.photo-whole { background: var(--photo); }
+.photo-a { clip-path: polygon(0 0, 100% 0, 0 100%); }
+.photo-b { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.photo[data-closing="load"] > .photo-whole { animation: photo-in 0.2s 0.75s linear both; }
+.photo[data-closing="load"] > .photo-a { animation: half-a 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.photo[data-closing="load"] > .photo-b { animation: half-b 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.photo[data-closing="scroll"] > :is(.photo-a, .photo-b) { opacity: 0; }
+@keyframes photo-in { from { opacity: 0; } }
+@keyframes half-a { from { opacity: 0; transform: translate(-28px, -28px); } 40% { opacity: 1; } }
+@keyframes half-b { from { opacity: 0; transform: translate(28px, 28px); } 40% { opacity: 1; } }
+.brackets { animation: bracket-in 0.01s var(--at, 0.8s) both; }
+.brackets path:nth-child(1) { animation: bracket-a 0.6s var(--at, 0.8s) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.brackets path:nth-child(2) { animation: bracket-b 0.6s var(--at, 0.8s) cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes bracket-in { from { opacity: 0; } }
+@keyframes bracket-a { from { opacity: 0; transform: translate(-45px, -45px); } }
+@keyframes bracket-b { from { opacity: 0; transform: translate(45px, 45px); } }
+/* While a check runs, a light passes over the card. It repeats, so it stands for work in progress. */
+.scanning::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(37 99 235 / 0.16), transparent); animation: sweep 1.1s linear infinite; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(325%); } }
+/* Scrolling moves these along. Browsers without scroll timelines, and people who prefer less motion, see them in place. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .reveal-late { animation: reveal linear both; animation-timeline: view(); animation-range: entry 40% cover 32%; }
+    .photo[data-closing="scroll"] { view-timeline: --photo-view block; }
+    .photo[data-closing="scroll"] > .photo-whole { animation: photo-in linear both; animation-timeline: --photo-view; animation-range: entry 85% entry 100%; }
+    .photo[data-closing="scroll"] > .photo-a { animation: half-a linear both; animation-timeline: --photo-view; animation-range: entry 0% entry 90%; opacity: 1; }
+    .photo[data-closing="scroll"] > .photo-b { animation: half-b linear both; animation-timeline: --photo-view; animation-range: entry 0% entry 90%; opacity: 1; }
+  }
+}
+@keyframes reveal { from { opacity: 0; transform: translateY(28px); } }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
@@ -84,6 +123,6 @@
   .link { @apply font-medium text-blue-ink underline decoration-blue-ink/30 underline-offset-4 hover:decoration-blue-ink; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
 @media print { nav, header, .no-print { display: none !important; } }

@@ -37,3 +37,22 @@ test("no screen scrolls sideways on small phones, large phones, tablets or deskt
   const p = await person(browser, "Wes"); await register(p.page, { brand: "A very long brand name for a phone", model: "With an equally long model name 5G", imei: imei() }); await expect(p.page.getByRole("heading", { name: "Your device is registered" })).toBeVisible(); const a = new URL(p.page.url()).pathname;
   for (const width of [320, 393, 768, 1440]) { await p.page.setViewportSize({ width, height: 800 }); for (const u of ["/verify", "/trust", "/home", "/assets", a, `${a}/verify-ownership`, `${a}/transfer`, "/register", "/report", "/messages", "/notifications", "/profile", "/profile/security"]) { await p.page.goto(u); expect(await p.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${u} at ${width}`).toBeLessThanOrEqual(0); } }
 });
+
+test("photos load, describe themselves, and stay visible when motion is reduced", async ({ browser }) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    const page = await (await browser.newContext({ reducedMotion })).newPage(), problems: string[] = [];
+    page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    for (const u of ["/", "/welcome"]) {
+      await page.goto(u);
+      const whole = page.locator(".photo-whole:visible");
+      await expect(whole.first()).toBeVisible();
+      for (const img of await whole.all()) {
+        await img.scrollIntoViewIfNeeded();
+        await expect(img).toHaveAttribute("alt", /\w+ \w+/);
+        await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+        if (reducedMotion === "reduce") await expect(img).toHaveCSS("opacity", "1");
+      }
+    }
+    expect(problems).toEqual([]);
+  }
+});

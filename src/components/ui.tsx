@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { MARK } from "@/lib/mark";
 import { DEVICE, OWNERSHIP, type Tone } from "@/lib/status";
 import { Icon } from "./icon";
+import { Photo, type PhotoName } from "./photo";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -27,7 +28,7 @@ const variants = {
 };
 export type Variant = keyof typeof variants;
 export const btn = (v: Variant = "primary", size: "md" | "sm" = "md", extra?: string) =>
-  cx("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,filter,opacity] disabled:opacity-55", size === "md" ? "min-h-12 px-5 py-2.5 text-[0.95rem]" : "min-h-10 px-3.5 py-2 text-sm", variants[v], extra);
+  cx("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,filter,opacity,scale] duration-150 active:scale-[0.98] disabled:opacity-55", size === "md" ? "min-h-12 px-5 py-2.5 text-[0.95rem]" : "min-h-10 px-3.5 py-2 text-sm", variants[v], extra);
 export const LinkButton = ({ variant, size, className, ...p }: ComponentProps<typeof Link> & { variant?: Variant; size?: "md" | "sm" }) => <Link {...p} className={btn(variant, size, className)} />;
 
 export const tones: Record<Tone, string> = {
@@ -57,10 +58,10 @@ export function Notice({ tone = "neutral", icon, title, children, action }: { to
     </div>
   );
 }
-export function Empty({ icon, title, children, action }: { icon: string; title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ icon, photo, title, children, action }: { icon: string; photo?: { name: PhotoName; at?: string }; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
-      <span className="grid size-14 place-items-center rounded-2xl bg-sunken text-muted"><Icon name={icon} size={26} /></span>
+    <div className={cx("flex flex-col items-center rounded-2xl px-6 pb-12 text-center", photo ? "card pt-6" : "border border-dashed border-line-strong pt-12")}>
+      {photo ? <Photo {...photo} closing="load" sizes="20rem" className="aspect-[4/3] w-full max-w-80 rounded-2xl" /> : <span className="grid size-14 place-items-center rounded-2xl bg-sunken text-muted"><Icon name={icon} size={26} /></span>}
       <h2 className="mt-4 text-lg font-bold">{title}</h2>
       {children && <p className="mt-1 max-w-sm text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}

@@ -19,6 +19,7 @@
     "keys:generate": "tsx scripts/generate-keys.ts",
     "outbox:flush": "tsx --env-file-if-exists=.env scripts/flush-outbox.ts",
     "brand:build": "tsx scripts/build-brand.ts",
+    "photos:build": "tsx scripts/build-photos.ts",
     "test": "vitest run",
     "e2e": "playwright test"
   },

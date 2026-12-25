@@ -27,9 +27,9 @@ export function Check({ compact }: { compact?: boolean }) {
   }
   if (result) return <div ref={top} tabIndex={-1} className="outline-none"><Results check={result} kind={m as IdentifierKind} /><Button variant="secondary" className="mt-4 w-full" onClick={() => { setResult(null); setValue(""); }}>Check another device</Button></div>;
   return (
-    <div>
-      <div role="tablist" aria-label="Check with" className="mb-5 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">{TABS.map((t) => (
-        <button key={t.m} type="button" role="tab" aria-selected={m === t.m} onClick={() => { setM(t.m); clear(); }} className={cx("min-h-11 rounded-lg px-1 text-sm font-semibold", m === t.m ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink")}>{t.label}</button>))}
+    <div className={cx("relative overflow-clip rounded-xl [overflow-clip-margin:6px]", busy && "scanning")}>
+      <div role="tablist" aria-label="Check with" className="relative mb-5 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1"><span aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-1rem)/3)] rounded-lg bg-surface shadow-card transition-transform duration-200 ease-out" style={{ transform: `translateX(calc(${TABS.indexOf(tab)} * (100% + 0.25rem)))` }} />{TABS.map((t) => (
+        <button key={t.m} type="button" role="tab" aria-selected={m === t.m} onClick={() => { setM(t.m); clear(); }} className={cx("relative min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors", m === t.m ? "text-ink" : "text-muted hover:text-ink")}>{t.label}</button>))}
       </div>
       <form method="post" onSubmit={submit} className="grid gap-4">
         <Input label={tab.field} hint={tab.hint} placeholder={tab.placeholder} value={value} onChange={(e) => setValue(e.target.value)} inputMode={m === "imei" ? "numeric" : "text"} autoCapitalize="characters" autoComplete="off" spellCheck={false} required maxLength={60}

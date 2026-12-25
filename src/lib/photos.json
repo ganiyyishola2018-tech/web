@@ -1,0 +1,177 @@
+{
+  "handover": {
+    "w": 1280,
+    "h": 1920,
+    "color": "#d8e8e8",
+    "files": [
+      [
+        420,
+        "handover-420.87308452.webp"
+      ],
+      [
+        760,
+        "handover-760.922883ad.webp"
+      ],
+      [
+        1200,
+        "handover-1200.93332915.webp"
+      ]
+    ]
+  },
+  "hands": {
+    "w": 1280,
+    "h": 853,
+    "color": "#080808",
+    "files": [
+      [
+        420,
+        "hands-420.e4d35aa5.webp"
+      ],
+      [
+        760,
+        "hands-760.47b62251.webp"
+      ],
+      [
+        1200,
+        "hands-1200.6760446b.webp"
+      ]
+    ]
+  },
+  "home": {
+    "w": 1280,
+    "h": 1890,
+    "color": "#080808",
+    "files": [
+      [
+        420,
+        "home-420.327eed3f.webp"
+      ],
+      [
+        760,
+        "home-760.3fa1e728.webp"
+      ],
+      [
+        1200,
+        "home-1200.b988b704.webp"
+      ]
+    ]
+  },
+  "laptop": {
+    "w": 1920,
+    "h": 1280,
+    "color": "#b8b8c8",
+    "files": [
+      [
+        420,
+        "laptop-420.2310f057.webp"
+      ],
+      [
+        760,
+        "laptop-760.6de16b38.webp"
+      ],
+      [
+        1200,
+        "laptop-1200.4698bcf1.webp"
+      ],
+      [
+        1800,
+        "laptop-1800.94f5254b.webp"
+      ]
+    ]
+  },
+  "look": {
+    "w": 1280,
+    "h": 1920,
+    "color": "#b8b8b8",
+    "files": [
+      [
+        420,
+        "look-420.e7b27f44.webp"
+      ],
+      [
+        760,
+        "look-760.433f4a86.webp"
+      ],
+      [
+        1200,
+        "look-1200.ce13e21b.webp"
+      ]
+    ]
+  },
+  "pair": {
+    "w": 1600,
+    "h": 2133,
+    "color": "#085868",
+    "files": [
+      [
+        420,
+        "pair-420.8c84ca22.webp"
+      ],
+      [
+        760,
+        "pair-760.b76762e6.webp"
+      ],
+      [
+        1200,
+        "pair-1200.e83b065e.webp"
+      ]
+    ]
+  },
+  "register": {
+    "w": 1280,
+    "h": 1920,
+    "color": "#d8c8c8",
+    "files": [
+      [
+        420,
+        "register-420.c9c204d8.webp"
+      ],
+      [
+        760,
+        "register-760.7cd25fdc.webp"
+      ],
+      [
+        1200,
+        "register-1200.2c7d3b94.webp"
+      ]
+    ]
+  },
+  "start": {
+    "w": 1280,
+    "h": 1920,
+    "color": "#88c8f8",
+    "files": [
+      [
+        420,
+        "start-420.08820ccf.webp"
+      ],
+      [
+        760,
+        "start-760.12281617.webp"
+      ],
+      [
+        1200,
+        "start-1200.cd381bcf.webp"
+      ]
+    ]
+  },
+  "thanks": {
+    "w": 1280,
+    "h": 1921,
+    "color": "#f8f8f8",
+    "files": [
+      [
+        420,
+        "thanks-420.71596f93.webp"
+      ],
+      [
+        760,
+        "thanks-760.f975c376.webp"
+      ],
+      [
+        1200,
+        "thanks-1200.84766779.webp"
+      ]
+    ]
+  }
+}
