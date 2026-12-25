@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sha256 } from "@/lib/crypto";
 import { audit } from "./audit";
-import { db, type Db } from "./db";
+import { db, tx, type Db } from "./db";
 import { AppError, bad, forbidden, notFound } from "./errors";
 import { can } from "./permissions";
 import { limit } from "./ratelimit";
@@ -56,7 +56,7 @@ const claimedCase = (staffId: string, fileId: string) => db.one<{ type: string; 
    ) c where party <> $1 and party2 is distinct from $1 limit 1`, [staffId, fileId]);
 
 export async function openFile(u: User, id: string) {
-  const f = await db.one(`select id, uploader_id, storage_key, original_name, mime from files where id = $1`, [id]);
+  const f = await db.one(`select f.id, f.uploader_id, f.storage_key, f.original_name, f.mime, exists (select 1 from user_profiles p where p.avatar_file_id = f.id) as avatar from files f where f.id = $1`, [id]);
   if (!f) throw notFound();
   if (f.uploader_id !== u.id) {
     // An authorised dealer may see the evidence attached to a request addressed to them.
@@ -72,15 +72,34 @@ export async function openFile(u: User, id: string) {
       await audit(db, { id: u.id, kind: "staff" }, "evidence.viewed", ["file", id], { case: c.type, caseId: c.id });
     }
   }
-  return { data: await getFile(f.storage_key), mime: f.mime as string, name: f.original_name as string };
+  return { data: await getFile(f.storage_key), mime: f.mime as string, name: f.original_name as string, avatar: f.avatar as boolean };
+}
+
+/** True for a file "f" that nothing refers to. Add every new use of a file here, or the sweep will delete it. */
+const UNUSED = `not exists (select 1 from device_photos x where x.file_id = f.id) and not exists (select 1 from ownership_evidence x where x.file_id = f.id)
+       and not exists (select 1 from report_evidence x where x.file_id = f.id) and not exists (select 1 from dispute_evidence x where x.file_id = f.id)
+       and not exists (select 1 from user_profiles x where x.avatar_file_id = f.id)`;
+
+/** Sets or clears the person's own profile photo, and deletes the one it replaces. */
+export async function setProfilePhoto(u: User, fileId: string | null) {
+  const old = await tx(async (t) => {
+    if (fileId) {
+      const f = await t.one(`select mime from files where id = $1 and uploader_id = $2`, [fileId, u.id]);
+      if (!f) throw bad("That photo is missing. Choose it again.");
+      if (!f.mime.startsWith("image/")) throw bad("Choose a photo, not a document.", "bad_type");
+    }
+    const p = await t.one(`select avatar_file_id as id from user_profiles where user_id = $1 for update`, [u.id]);
+    await t.one(`update user_profiles set avatar_file_id = $2 where user_id = $1`, [u.id, fileId]);
+    return p?.id && p.id !== fileId ? t.many<{ storage_key: string }>(`delete from files f where f.id = $1 and ${UNUSED} returning storage_key`, [p.id]) : [];
+  });
+  await Promise.allSettled(old.map((f) => deleteFile(f.storage_key)));
 }
 
 /** Deletes uploads that were never attached to anything. */
 export async function sweepOrphans() {
   const rows = await db.many<{ storage_key: string }>(
     `delete from files f where created_at < now() - interval '30 days'
-       and not exists (select 1 from device_photos x where x.file_id = f.id) and not exists (select 1 from ownership_evidence x where x.file_id = f.id)
-       and not exists (select 1 from report_evidence x where x.file_id = f.id) and not exists (select 1 from dispute_evidence x where x.file_id = f.id)
+       and ${UNUSED}
      returning storage_key`);
   await Promise.allSettled(rows.map((r) => deleteFile(r.storage_key)));
   return rows.length;

@@ -4,6 +4,7 @@ import * as acc from "./accounts";
 import * as adm from "./admin";
 import * as con from "./contact";
 import * as dev from "./devices";
+import { setProfilePhoto } from "./files";
 import * as own from "./ownership";
 import * as pub from "./public";
 import * as rep from "./reports";
@@ -58,8 +59,9 @@ export const endpoints: Record<string, Endpoint> = {
   "POST auth/reset": open(z.object({ token: z.string().min(20).max(100), password }), (c) => acc.resetPassword(c.body.token, c.body.password, meta(c))),
   "POST auth/signout": on("user", none, async (c) => { await acc.revokeSession(c.user, c.user.sessionId); await clearSessionCookie(); }),
 
-  "GET me": read("user", async ({ user: u }) => ({ id: u.id, email: u.email, fullName: u.fullName, theme: u.theme, country: u.country, phoneVerified: u.phoneVerified })),
+  "GET me": read("user", async ({ user: u }) => ({ id: u.id, email: u.email, fullName: u.fullName, theme: u.theme, country: u.country, phoneVerified: u.phoneVerified, photoId: u.photoId })),
   "PATCH me": on("user", z.object({ fullName: text(1, 120).optional(), country: z.string().trim().max(80).nullish(), theme: z.enum(["light", "dark", "system"]).optional(), onboarded: z.boolean().optional() }), (c) => acc.updateProfile(c.user, c.body)),
+  "PUT me/photo": on("user", z.object({ fileId: z.uuid().nullable() }), (c) => setProfilePhoto(c.user, c.body.fileId)),
   "POST me/password": on("user", z.object({ current: z.string().min(1).max(200), next: password }), (c) => acc.changePassword(c.user, c.body.current, c.body.next)),
   "POST me/phone": on("user", z.object({ phone: z.string().transform((v) => v.replace(/[\s()-]/g, "")).pipe(z.string().regex(/^\+[1-9]\d{7,14}$/, "Include the country code, for example +234 801 234 5678.")) }), (c) => acc.startPhone(c.user, c.body.phone)),
   "POST me/phone/verify": on("user", z.object({ code }), (c) => acc.verifyPhone(c.user, c.body.code)),

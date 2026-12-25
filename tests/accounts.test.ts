@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import * as acc from "@/server/accounts";
 import * as adm from "@/server/admin";
 import { db } from "@/server/db";
+import { registerDevice } from "@/server/devices";
+import { openFile, setProfilePhoto, sweepOrphans, upload } from "@/server/files";
 import { userFromToken } from "@/server/session";
-import { codeFor, file, lastMail, meta, newEmail, PASSWORD, person, refuses, register, staff } from "./helpers";
+import { codeFor, file, lastMail, meta, newEmail, PASSWORD, person, phone, refuses, register, staff } from "./helpers";
 
 describe("accounts", () => {
   it("requires a confirmed email before signing in", async () => {
@@ -55,9 +57,34 @@ describe("accounts", () => {
     expect(await userFromToken(r.token)).toBeNull();
     await refuses(acc.signIn(u.email, PASSWORD, meta()), "suspended");
   });
+  it("keeps a profile photo private to its owner, and safe from the clean-up", async () => {
+    const u = await person(), other = await person(), s = await staff("super_admin");
+    const now = async () => (await db.one(`select avatar_file_id as id from user_profiles where user_id = $1`, [u.id]))!.id;
+    const exists = async (id: string) => !!(await db.one(`select 1 from files where id = $1`, [id]));
+    const first = await file(u);
+    await expect(setProfilePhoto(other, first)).rejects.toThrow(/missing/);
+    await refuses(setProfilePhoto(u, (await upload(u, "a.pdf", Buffer.from("%PDF-1.4"))).id), "bad_type");
+    await setProfilePhoto(u, first);
+    expect((await openFile(u, first)).avatar).toBe(true);
+    await refuses(openFile(other, first), "not_found");
+    await refuses(openFile(s, first), "forbidden");
+
+    await db.one(`update files set created_at = now() - interval '60 days' where id = $1`, [first]);
+    await sweepOrphans();
+    expect(await exists(first)).toBe(true);
+
+    const second = await file(u);
+    await setProfilePhoto(u, second);
+    expect([await now(), await exists(first)]).toEqual([second, false]);
+
+    await registerDevice(u, phone({ photoIds: [second] })); // also a device photo now, so it must survive
+    await setProfilePhoto(u, null);
+    expect([await now(), await exists(second)]).toEqual([null, true]);
+  });
   it("deletes personal data on request and keeps the audit trail", async () => {
     const s = await staff("support"), u = await person();
-    const f = await file(u), d = await register(u, { photoIds: [f] });
+    const f = await file(u), d = await register(u, { photoIds: [f] }), face = await file(u);
+    await setProfilePhoto(u, face);
     await expect(acc.completeDeletion(s, u.id)).rejects.toThrow(/has not asked/);
     await refuses(acc.requestDeletion(u, "wrong"), "bad_password");
     await acc.requestDeletion(u, PASSWORD);
@@ -65,7 +92,8 @@ describe("accounts", () => {
     const row = await db.one(`select u.email, u.status, p.full_name from users u join user_profiles p on p.user_id = u.id where u.id = $1`, [u.id]);
     expect(row).toMatchObject({ status: "deleted", full_name: "Deleted user" });
     expect(row.email).not.toBe(u.email);
-    expect(await db.one(`select 1 from files where id = $1`, [f])).toBeNull();
+    expect(await db.one(`select 1 from files where id = any($1)`, [[f, face]])).toBeNull();
+    expect(await db.one(`select 1 from user_profiles where user_id = $1 and avatar_file_id is not null`, [u.id])).toBeNull();
     expect(await db.one(`select 1 from device_identifiers where device_id = $1`, [d.id])).toBeNull();
     expect(await db.one(`select 1 from audit_logs where action = 'account.deleted' and subject_id = $1`, [u.id])).not.toBeNull();
   });

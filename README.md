@@ -105,6 +105,7 @@ Rules worth knowing before you change something:
 - **Public pages never reveal** the owner, the full number, the place of loss or the exact dates.
 - **Duplicates.** An IMEI is unique everywhere; other numbers are unique within a brand. The database enforces it. The second person is offered a dispute.
 - **Evidence** is encrypted and opens only for its owner, or for a staff member who has claimed that case. Each opening is logged. Super admins are not exempt.
+- **A profile photo** opens only for the person who added it. Staff cannot see it. A new kind of attachment must be added to `UNUSED` in `files.ts`, or the 30-day clean-up deletes it.
 - **The audit log** is append-only, and each entry contains a hash of the one before it.
 - **Direct database access** through Supabase's public API is denied by row-level security. Everything goes through the server.
 

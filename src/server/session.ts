@@ -12,7 +12,7 @@ const DAYS = 30;
 const STAFF_MFA_HOURS = 12;
 
 export type User = {
-  id: string; email: string; fullName: string; theme: "light" | "dark" | "system"; country: string | null;
+  id: string; email: string; fullName: string; theme: "light" | "dark" | "system"; country: string | null; photoId: string | null;
   phoneLast4: string | null; phoneVerified: boolean; onboarded: boolean; deletionRequested: boolean; createdAt: Date;
   sessionId: string; staff: { role: StaffRole; mfaReady: boolean; mfaEnrolled: boolean } | null; isDealer: boolean;
 };
@@ -36,7 +36,7 @@ export const clearSessionCookie = async () => {
 export async function userFromToken(token: string): Promise<User | null> {
   const r = await db.one(
     `select u.id, u.email, u.phone_last4, u.phone_verified_at, u.deletion_requested_at, u.created_at,
-            p.full_name, p.theme, p.country, p.onboarded_at, s.id as session_id, s.mfa_at, s.last_seen_at,
+            p.full_name, p.theme, p.country, p.avatar_file_id, p.onboarded_at, s.id as session_id, s.mfa_at, s.last_seen_at,
             a.role, a.totp_confirmed_at,
             s.mfa_at > now() - interval '${STAFF_MFA_HOURS} hours' as mfa_fresh,
             exists (select 1 from dealers d where d.user_id = u.id and d.status = 'authorized') as is_dealer
@@ -47,7 +47,7 @@ export async function userFromToken(token: string): Promise<User | null> {
   if (Date.now() - r.last_seen_at.getTime() > 3_600_000)
     await db.one(`update sessions set last_seen_at = now(), expires_at = now() + interval '${DAYS} days' where id = $1`, [r.session_id]);
   return {
-    id: r.id, email: r.email, fullName: r.full_name, theme: r.theme, country: r.country, phoneLast4: r.phone_last4,
+    id: r.id, email: r.email, fullName: r.full_name, theme: r.theme, country: r.country, photoId: r.avatar_file_id, phoneLast4: r.phone_last4,
     phoneVerified: !!r.phone_verified_at, onboarded: !!r.onboarded_at, deletionRequested: !!r.deletion_requested_at,
     createdAt: r.created_at, sessionId: r.session_id, isDealer: r.is_dealer,
     staff: r.role ? { role: r.role, mfaReady: !env.requireStaffMfa || !!r.mfa_fresh, mfaEnrolled: !!r.totp_confirmed_at } : null,

@@ -24,7 +24,7 @@ async function person(name: string, email: string, role?: StaffRole): Promise<Us
     if (role) await t.one(`insert into admin_users (user_id, role) values ($1,$2)`, [u.id, role]);
     return u.id as string;
   });
-  return { id, email, fullName: name, theme: "light", country: null, phoneLast4: null, phoneVerified: false, onboarded: true, deletionRequested: false, createdAt: new Date(), sessionId: randomUUID(), isDealer: false, staff: role ? { role, mfaReady: true, mfaEnrolled: false } : null };
+  return { id, email, fullName: name, theme: "light", country: null, photoId: null, phoneLast4: null, phoneVerified: false, onboarded: true, deletionRequested: false, createdAt: new Date(), sessionId: randomUUID(), isDealer: false, staff: role ? { role, mfaReady: true, mfaEnrolled: false } : null };
 }
 const ada = await person("Ada Sample", "ada@sample.test"), ben = await person("Ben Sample", "ben@sample.test"), cleo = await person("Cleo Sample", "cleo@sample.test");
 const admin = await person("Admin Sample", "admin@sample.test", "super_admin"), verifier = await person("Vera Sample", "verifier@sample.test", "verifier"), investigator = await person("Ivan Sample", "investigator@sample.test", "investigator");

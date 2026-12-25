@@ -6,7 +6,12 @@ import { Icon } from "./icon";
 import { AppNav, SignOut } from "./nav";
 import { LinkButton, Logo } from "./ui";
 
-export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+
+/** The person's own photo, or their initials. The parent names it. */
+export const Avatar = ({ user, className }: { user: User; className: string }) => (
+  <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-blue-soft font-bold text-blue-ink ${className}`}>{user.photoId ? <img src={`/api/v1/files/${user.photoId}`} alt="" className="size-full object-cover" /> : initials(user.fullName)}</span>
+);
 
 /** The signed-in frame. It never mentions the staff console, even to staff: a bottom bar in thumb reach on phones, a side rail on wide screens. */
 export async function AppShell({ user, children, wide }: { user: User; children: ReactNode; wide?: boolean }) {
@@ -17,14 +22,14 @@ export async function AppShell({ user, children, wide }: { user: User; children:
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface px-3 py-6 lg:flex">
         <Link href="/home" className="mb-7 px-3"><Logo /></Link>
         <AppNav layout="side" unread={n} dealer={user.isDealer} />
-        <div className="mt-auto border-t border-line pt-3"><p className="truncate px-3 text-sm font-semibold">{user.fullName}</p><SignOut /></div>
+        <div className="mt-auto border-t border-line pt-3"><p className="mb-1 flex items-center gap-2.5 px-3 text-sm font-semibold"><Avatar user={user} className="size-9" /><span className="truncate">{user.fullName}</span></p><SignOut /></div>
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-line bg-canvas px-4 lg:hidden">
           <Link href="/home" aria-label="IDENTRA home"><Logo /></Link>
           <div className="flex items-center gap-1">
             <Link href="/notifications" aria-label={n ? `Notifications, ${n} unread` : "Notifications"} className="relative grid size-11 place-items-center rounded-xl hover:bg-sunken"><Icon name="bell" size={22} />{n > 0 && <span className="absolute top-1.5 right-1.5 grid h-[1.1rem] min-w-[1.1rem] place-items-center rounded-full bg-red px-1 text-[0.68rem] leading-none font-bold text-white">{n > 9 ? "9+" : n}</span>}</Link>
-            <Link href="/profile" aria-label="Your profile" className="grid size-11 place-items-center"><span className="grid size-9 place-items-center rounded-full bg-blue-soft text-sm font-bold text-blue-ink">{initials(user.fullName)}</span></Link>
+            <Link href="/profile" aria-label="Your profile" className="grid size-11 place-items-center"><Avatar user={user} className="size-9 text-sm" /></Link>
           </div>
         </header>
         <main id="main" className={`mx-auto w-full px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16 ${wide ? "max-w-5xl" : "max-w-2xl"}`}>{children}</main>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PhotoPicker } from "@/components/avatar";
 import { DeviceCard } from "@/components/device-card";
 import { Icon } from "@/components/icon";
 import { Photo } from "@/components/photo";
@@ -10,6 +11,8 @@ import { listDevices } from "@/server/devices";
 import { incomingTransfers } from "@/server/ownership";
 import { pageUser } from "@/server/session";
 export const metadata: Metadata = { title: "Home" };
+
+const PORTRAIT = "absolute! top-0 right-0 -z-10 h-44 w-3/5 [mask-image:linear-gradient(to_right,transparent,#000_55%),linear-gradient(to_top,transparent,#000_45%)] [mask-composite:intersect]";
 
 export default async function Home() {
   const u = await pageUser();
@@ -24,8 +27,10 @@ export default async function Home() {
   return (
     <>
       <section aria-label="Protection overview" className="relative isolate overflow-hidden rounded-3xl bg-plate p-5 text-white sm:p-6">
-        <Photo name="home" at="50% 16%" eager sizes="(min-width: 640px) 20rem, 60vw" className="absolute! top-0 right-0 -z-10 h-44 w-3/5 max-w-80 [mask-image:linear-gradient(to_right,transparent,#000_55%),linear-gradient(to_top,transparent,#000_45%)] [mask-composite:intersect]" />
-        <h1 className="flex min-h-32 max-w-[62%] items-center text-[1.75rem] leading-tight font-extrabold sm:text-4xl">Hello, {u.fullName.split(" ")[0]}</h1>
+        {u.photoId ? <img src={`/api/v1/files/${u.photoId}`} alt="Your profile photo" className={`${PORTRAIT} max-w-56 object-cover object-[50%_10%]`} /> : <Photo name="home" at="50% 16%" eager sizes="(min-width: 640px) 20rem, 60vw" className={`${PORTRAIT} max-w-80`} />}
+        <div className="flex min-h-32 max-w-[62%] flex-col items-start justify-center gap-3 pb-3"><h1 className="text-[1.75rem] leading-tight font-extrabold sm:text-4xl">Hello, {u.fullName.split(" ")[0]}</h1>
+          {!u.photoId && <PhotoPicker label="Add your photo" className="flex min-h-11 items-center gap-2 rounded-xl bg-white/15 px-3.5 text-sm font-semibold hover:bg-white/25"><Icon name="camera" size={18} />Add your photo</PhotoPicker>}</div>
+        {u.photoId && <PhotoPicker label="Change your photo" className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-[#101b32]/60 hover:bg-[#101b32]/80"><Icon name="camera" size={19} /></PhotoPicker>}
         <div className="grid grid-cols-3 divide-x divide-white/15">{[[devices.length, "Registered"], [verified, "Verified"], [reported.length, "Reported"]].map(([n, l], i) => <Link key={l} href="/assets" className={i ? "pl-4 sm:pl-6" : ""}><span className="block font-display text-4xl leading-none font-extrabold tabular-nums">{n}</span><span className="mt-1.5 block text-sm text-white/75">{l}</span></Link>)}</div>
         <p className="mt-5 border-t border-white/15 pt-4 text-[0.95rem] text-white/85">{!devices.length ? "Register your first device to start protecting it." : reported.length ? `${reported[0].name} has an active report.` : next ? <>Next step: <Link href={`/assets/${next.id}/verify-ownership`} className="font-semibold text-white underline decoration-white/40 underline-offset-4">verify you own {next.name}</Link></> : "Every device you registered is verified or in review."}</p>
       </section>
