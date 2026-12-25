@@ -119,6 +119,15 @@ Rules worth knowing before you change something:
 | Auditor | Read the audit log. No personal details |
 | Super admin | Everything, including staff access |
 
+### Motion
+
+The logo is two halves closing around one asset, and the app moves the same way. It is CSS and the browser's own view transitions, with no animation library. The rules are at the top of the motion section in `globals.css`.
+
+- `scene.tsx`: the photo at the top of a screen, and the sheet that slides over it. Profile never shows a stock person.
+- `plate.tsx`: a device's card. The card that is tapped becomes the card on the next screen, turns over for its QR code, and locks together when it is new. `tint.ts` gives it the device's colour.
+- `motion.tsx`: screens arrive from the side the person is moving towards.
+- Everything stops when the phone asks for reduced motion.
+
 ### Photos
 
 Photographs of people live in `brand/photos`, with their sources and usage rules in its README. Swap a file, run `npm run photos:build`, commit. They come from Pexels: before a commercial launch, replace them with photos that have signed model releases.

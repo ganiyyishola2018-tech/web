@@ -7,6 +7,7 @@ import { Photo, type PhotoName } from "./photo";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
+export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 export function Mark({ size = 28, onDark = false, animate = false, className }: { size?: number; onDark?: boolean; animate?: boolean; className?: string }) {
   const a = onDark ? "#F8FAFC" : "var(--c-ink)", b = onDark ? "#5B8DF7" : "var(--c-blue)", { core } = MARK;
   return (
@@ -28,7 +29,7 @@ const variants = {
 };
 export type Variant = keyof typeof variants;
 export const btn = (v: Variant = "primary", size: "md" | "sm" = "md", extra?: string) =>
-  cx("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,filter,opacity,scale] duration-150 active:scale-[0.98] disabled:opacity-55", size === "md" ? "min-h-12 px-5 py-2.5 text-[0.95rem]" : "min-h-10 px-3.5 py-2 text-sm", variants[v], extra);
+  cx("inline-flex items-center justify-center gap-2 rounded-2xl font-semibold transition-[background-color,filter,opacity,scale] duration-200 active:scale-[0.97] active:duration-75 disabled:opacity-55", size === "md" ? "min-h-13 px-5 py-3 text-base" : "min-h-11 px-4 py-2 text-sm", variants[v], extra);
 export const LinkButton = ({ variant, size, className, ...p }: ComponentProps<typeof Link> & { variant?: Variant; size?: "md" | "sm" }) => <Link {...p} className={btn(variant, size, className)} />;
 
 export const tones: Record<Tone, string> = {
@@ -41,6 +42,10 @@ export const StatusBadge = ({ map, value, prefix }: { map: Record<string, { labe
   const s = map[value] ?? { label: value, tone: "neutral" as const, icon: "info" };
   return <Badge tone={s.tone} icon={s.icon}>{prefix && <span className="sr-only">{prefix}: </span>}{s.label}</Badge>;
 };
+/** The mark's halves close around an answer. */
+export const Seal = ({ icon, size = 64, className }: { icon: string; size?: number; className?: string }) => (
+  <span aria-hidden className={cx("seal relative grid shrink-0 place-items-center", className)} style={{ width: size, height: size }}><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="7" className="brackets absolute inset-0 overflow-visible"><path d="M64 4H26A22 22 0 0 0 4 26V64" /><path d="M36 96H74A22 22 0 0 0 96 74V36" /></svg><Icon name={icon} size={Math.round(size * 0.44)} /></span>
+);
 /** Report status and ownership status always appear as two separate facts. */
 export const DeviceBadges = ({ device, ownership, hideClear }: { device: string; ownership: string; hideClear?: boolean }) => (
   <span className="flex flex-wrap gap-1.5">
@@ -60,9 +65,9 @@ export function Notice({ tone = "neutral", icon, title, children, action }: { to
 }
 export function Empty({ icon, photo, title, children, action }: { icon: string; photo?: { name: PhotoName; at?: string }; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className={cx("flex flex-col items-center rounded-2xl px-6 pb-12 text-center", photo ? "card pt-6" : "border border-dashed border-line-strong pt-12")}>
-      {photo ? <Photo {...photo} closing="load" sizes="20rem" className="aspect-[4/3] w-full max-w-80 rounded-2xl" /> : <span className="grid size-14 place-items-center rounded-2xl bg-sunken text-muted"><Icon name={icon} size={26} /></span>}
-      <h2 className="mt-4 text-lg font-bold">{title}</h2>
+    <div className={cx("flex flex-col items-center px-4 pb-9 text-center", photo ? "card pt-4" : "card pt-14")}>
+      {photo ? <Photo {...photo} closing="load" sizes="20rem" className="aspect-[5/4] w-full rounded-2xl" /> : <Seal icon={icon} size={84} className="text-muted" />}
+      <h2 className="mt-6 text-2xl font-extrabold">{title}</h2>
       {children && <p className="mt-1 max-w-sm text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
@@ -70,14 +75,14 @@ export function Empty({ icon, photo, title, children, action }: { icon: string; 
 }
 export function PageHeader({ title, sub, back, action }: { title: ReactNode; sub?: ReactNode; back?: { href: string; label: string }; action?: ReactNode }) {
   return (
-    <header className="mb-6">
-      {back && <Link href={back.href} className="-ml-1 mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-muted hover:text-ink"><Icon name="arrow-left" size={18} />{back.label}</Link>}
-      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-[1.65rem] leading-tight font-extrabold sm:text-3xl">{title}</h1>{sub && <p className="mt-1.5 max-w-xl text-muted">{sub}</p>}</div>{action}</div>
+    <header className="mb-7">
+      {back && <Link href={back.href} data-back className="-ml-1 mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-muted hover:text-ink"><Icon name="arrow-left" size={18} />{back.label}</Link>}
+      <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-[2.1rem] leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl">{title}</h1>{sub && <p className="mt-2 max-w-xl text-muted">{sub}</p>}</div>{action}</div>
     </header>
   );
 }
 export const Section = ({ title, action, children, className }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={cx("mt-8", className)}><div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-lg font-bold">{title}</h2>{action}</div>{children}</section>
+  <section className={cx("mt-9", className)}><div className="mb-3.5 flex items-center justify-between gap-3"><h2 className="text-xl font-extrabold">{title}</h2>{action}</div>{children}</section>
 );
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-3"><dt className="text-sm text-muted">{label}</dt><dd className="min-w-0 font-medium break-words sm:text-right">{children}</dd></div>
@@ -89,7 +94,7 @@ export const DeviceThumb = ({ photoId, icon, size = "md" }: { photoId?: string |
     {photoId ? <img src={`/api/v1/files/${photoId}`} alt="" loading="lazy" className="size-full object-cover" /> : <Icon name={icon} size={size === "md" ? 28 : 22} />}
   </span>
 );
-export const Skeleton = ({ className }: { className?: string }) => <div className={cx("animate-pulse rounded-2xl bg-sunken", className)} />;
-export const PageSkeleton = () => (
-  <div role="status" aria-label="Loading"><Skeleton className="h-9 w-48" /><Skeleton className="mt-6 h-36" /><Skeleton className="mt-4 h-24" /><Skeleton className="mt-3 h-24" /><Skeleton className="mt-3 h-24" /></div>
+export const Skeleton = ({ className }: { className?: string }) => <div className={cx("shimmer rounded-3xl bg-sunken", className)} />;
+export const PageSkeleton = ({ body }: { body?: boolean }) => (
+  <div role="status" aria-label="Loading">{!body && <><Skeleton className="h-9 w-48" /><Skeleton className="mt-6 h-36" /></>}<Skeleton className="mt-4 h-24" /><Skeleton className="mt-3 h-24" /><Skeleton className="mt-3 h-24" /></div>
 );

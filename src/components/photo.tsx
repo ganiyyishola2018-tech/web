@@ -5,7 +5,7 @@ const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ")
 export type PhotoName = keyof typeof PHOTOS;
 const ALT: Record<PhotoName, string> = {
   pair: "Two men in embroidered caps look at a phone together", register: "A smiling man in a kente cap holds his phone", look: "A woman in a patterned headwrap looks at her phone",
-  thanks: "A man in a yellow shirt holds his phone, one hand on his chest", handover: "Two men sit side by side", hands: "Hands hold a phone",
+  thanks: "A man in a yellow shirt holds his phone, one hand on his chest", handover: "Two men sit side by side", hands: "Hands hold a phone", hold: "Two hands hold a white phone",
   home: "A man in blue checks his phone", start: "A man in light blue with a phone on a stand", laptop: "A person works on a laptop, sitting on a paved square",
 };
 type Closing = "load" | "scroll";

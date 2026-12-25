@@ -6,6 +6,7 @@ import { REGISTRATION_NOTE } from "@/lib/status";
 import { api, Button, Choice, FilePicker, FormError, Input, Textarea, useAction, type UploadedFile } from "./client";
 import { IdentifierFields } from "./device-actions";
 import { Icon } from "./icon";
+import { PlateFace } from "./plate";
 import { cx, LinkButton, Notice, Row, Rows } from "./ui";
 
 type Cat = { slug: string; name: string; icon: string; hint: string; suggested_identifier: IdentifierKind };
@@ -18,14 +19,14 @@ const TITLES = ["What are you registering?", "Describe it", "How can it be ident
 const blank = (): Draft => ({ requestId: crypto.randomUUID(), category: "", brand: "", model: "", name: "", colour: "", purchaseDate: "", details: "", marks: "", method: "", ids: [], photos: [], docs: [], verify: "" });
 
 export function RegisterWizard({ categories, draft }: { categories: Cat[]; draft: { step: number; data: Draft } | null }) {
-  const [d, setD] = useState<Draft>(() => ({ ...blank(), ...draft?.data })), [step, setStep] = useState(draft?.step ?? 1), [resumed, setResumed] = useState(!!draft), [errs, setErrs] = useState<Record<string, string>>({});
+  const [d, setD] = useState<Draft>(() => ({ ...blank(), ...draft?.data })), [step, setStep] = useState(draft?.step ?? 1), [resumed, setResumed] = useState(!!draft), [errs, setErrs] = useState<Record<string, string>>({}), [dir, setDir] = useState(1);
   const { busy, error, run, clear } = useAction(), router = useRouter(), head = useRef<HTMLHeadingElement>(null), first = useRef(true);
   const cat = categories.find((c) => c.slug === d.category), set = (p: Partial<Draft>) => { setD((o) => ({ ...o, ...p })); setErrs({}); clear(); };
   const text = (k: "brand" | "model" | "name" | "colour" | "purchaseDate" | "details" | "marks") => ({ value: d[k], onChange: (e: { target: { value: string } }) => set({ [k]: e.target.value }), error: errs[k] });
   useEffect(() => { if (first.current) { first.current = false; return; } head.current?.focus(); scrollTo({ top: 0 }); }, [step]);
 
   function go(to: number, data = d) {
-    setStep(to);
+    setDir(to < step ? -1 : 1); setStep(to);
     // Saving progress is a convenience, so a failure never blocks the person.
     void api("PUT", "draft", { step: to, data }).catch(() => {});
   }
@@ -47,14 +48,19 @@ export function RegisterWizard({ categories, draft }: { categories: Cat[]; draft
   }, { retry: true }), (r) => { router.push(d.verify === "now" ? `/assets/${r.id}/verify-ownership?new=1` : `/assets/${r.id}?new=1`); router.refresh(); });
   const dup = error?.code === "duplicate_identifier" ? (error.detail as { reference?: string; mine?: boolean; deviceId?: string }) : null;
 
+  // The card is put together while the person types, so they can see what they are making.
+  const id = d.method === "manufacturer" ? d.ids.find((x) => x.value.trim().length > 3) : undefined;
+  const line = [cat?.name, d.colour.trim(), id && `${id.kind === "imei" ? "IMEI" : "No."} ending ${id.value.trim().slice(-4)}`].filter(Boolean).join(", ");
   return (
     <div>
       <div className="mb-5 flex min-h-11 items-center gap-3">{step > 1 && <button type="button" aria-label="Previous step" onClick={() => { clear(); setErrs({}); go(step - 1); }} className="-ml-2 grid size-11 place-items-center rounded-lg text-muted hover:bg-sunken"><Icon name="arrow-left" /></button>}
-        <div role="progressbar" aria-label="Registration progress" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-blue transition-[width] duration-300" style={{ width: `${step * 20}%` }} /></div><span className="text-sm font-medium text-muted tabular-nums">{step} of 5</span></div>
-      <h1 ref={head} tabIndex={-1} className="mb-6 text-[1.65rem] leading-tight font-extrabold outline-none sm:text-3xl">{TITLES[step - 1]}</h1>
+        <div role="progressbar" aria-label="Registration progress" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step} className="flex flex-1 gap-1.5">{TITLES.map((t, i) => <span key={t} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><span className={cx("block h-full origin-left rounded-full bg-blue transition-transform duration-500 ease-(--ease-lock)", i < step ? "scale-x-100" : "scale-x-0")} /></span>)}</div><span className="text-sm font-medium text-muted tabular-nums">{step} of 5</span></div>
+      {step > 1 && <div aria-hidden className="mb-7 animate-[deal_0.65s_var(--ease-lock)_backwards]"><PlateFace d={{ reference: "IDT-••••-••••", name: d.name.trim() || `${d.brand} ${d.model}`.trim() || `Your ${cat?.name.toLowerCase() ?? "device"}`, line, icon: cat?.icon ?? "package", colour: d.colour, photoId: d.photos[0]?.id }} className="min-h-36 [&_.plate-body]:min-h-36" /></div>}
+      <div key={step} className="stagger" style={{ "--dx": `${dir * 34}px`, "--dy": "0px" } as React.CSSProperties}>
+      <h1 ref={head} tabIndex={-1} className="mb-6 text-[2.1rem] leading-[1.06] font-extrabold tracking-[-0.035em] outline-none sm:text-4xl">{TITLES[step - 1]}</h1>
       {resumed && <div className="mb-5"><Notice tone="blue" icon="clock" title="We kept your progress" action={<Button size="sm" variant="secondary" onClick={() => { setD(blank()); setStep(1); setResumed(false); void api("DELETE", "draft", {}).catch(() => {}); }}>Start over</Button>} /></div>}
 
-      {step === 1 && <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">{categories.map((c) => <button key={c.slug} type="button" onClick={() => { const data = { ...d, category: c.slug, ids: d.ids.length && d.category === c.slug ? d.ids : [{ kind: c.suggested_identifier, value: "" }] }; set(data); setResumed(false); go(2, data); }} className={cx("card flex min-h-28 flex-col items-start justify-between gap-3 p-4 text-left font-semibold transition-colors hover:border-blue", d.category === c.slug && "border-blue bg-blue-soft")}><Icon name={c.icon} size={26} className="text-blue-ink" />{c.name}</button>)}</div>}
+      {step === 1 && <div className="stagger grid grid-cols-2 gap-3 [--dx:0px] [--dy:18px] sm:grid-cols-3">{categories.map((c) => <button key={c.slug} type="button" onClick={() => { const data = { ...d, category: c.slug, ids: d.ids.length && d.category === c.slug ? d.ids : [{ kind: c.suggested_identifier, value: "" }] }; set(data); setResumed(false); go(2, data); }} className={cx("card group flex min-h-34 flex-col items-start justify-between gap-3 p-4 text-left text-[1.05rem] leading-tight font-bold ring-2 ring-transparent transition-[scale,box-shadow,background-color] duration-200 hover:ring-blue active:scale-[0.96] active:duration-75", d.category === c.slug && "bg-blue-soft ring-blue")}><span className="grid size-13 place-items-center rounded-2xl bg-blue-soft text-blue-ink transition-[background-color,color] duration-200 group-active:bg-blue group-active:text-on-blue"><Icon name={c.icon} size={27} /></span>{c.name}</button>)}</div>}
 
       {step === 2 && <div className="grid gap-4"><div className="grid gap-4 sm:grid-cols-2"><Input label="Brand" placeholder="For example Samsung" maxLength={60} autoComplete="off" {...text("brand")} /><Input label="Model" placeholder="For example Galaxy S24" maxLength={80} autoComplete="off" {...text("model")} /></div>
         <Input label="Name" optional placeholder={d.brand && d.model ? `${d.brand} ${d.model}` : "My phone"} hint="Only you see this name." maxLength={80} {...text("name")} />
@@ -79,6 +85,7 @@ export function RegisterWizard({ categories, draft }: { categories: Cat[]; draft
         {dup ? <Notice tone="amber" icon="scale" title={dup.mine ? "You have already registered this device" : "This number is already registered"} action={dup.mine ? <LinkButton size="sm" href={`/assets/${dup.deviceId}`}>Open it</LinkButton> : <><LinkButton size="sm" href={`/disputes/new?ref=${dup.reference}&kind=duplicate_identifier`}>This is my device</LinkButton><LinkButton size="sm" variant="secondary" href={`/v/${dup.reference}`}>See the record</LinkButton></>}>{dup.mine ? null : "Check that you typed it correctly. If the device is yours, you can claim it. Being registered first does not decide who owns it."}</Notice> : <FormError error={error} />}</div>}
 
       {step > 1 && <div className="mt-8">{step < 5 ? <Button className="w-full" onClick={next}>Continue</Button> : <Button className="w-full" busy={busy} disabled={!d.verify} onClick={submit}>Register device</Button>}</div>}
+      </div>
     </div>
   );
 }

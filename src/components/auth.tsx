@@ -1,13 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, Button, FormError, Input, Password, useAction, useToast } from "./client";
-import { Icon } from "./icon";
-import { LinkButton } from "./ui";
+import { api, Button, CodeInput, FormError, Input, Password, useAction, useToast } from "./client";
+import { LinkButton, Seal } from "./ui";
 
 const go = (to: string) => window.location.assign(to); // full load, so the server sees the new session
 const data = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
-const Head = ({ title, children }: { title: string; children?: React.ReactNode }) => <div className="mb-7"><h1 className="text-3xl font-extrabold">{title}</h1>{children && <p className="mt-2 text-muted">{children}</p>}</div>;
+const Head = ({ title, children }: { title: string; children?: React.ReactNode }) => <div className="mb-7"><h1 className="text-[2.4rem] leading-[1.04] font-extrabold tracking-[-0.035em]">{title}</h1>{children && <p className="mt-2 text-muted">{children}</p>}</div>;
 const codePage = (email: string, next: string) => `/verify-email?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`;
 
 export function SignUp({ next }: { next: string }) {
@@ -37,7 +36,7 @@ export function VerifyEmail({ email, next, devInbox }: { email: string; next: st
   useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
   return (<><Head title="Check your email">We sent a 6-digit code to <strong className="break-all text-ink">{email}</strong>.</Head>
     <form method="post" className="grid gap-4" onSubmit={(e) => { const d = data(e); void run(() => api("POST", "auth/verify-email", { email, code: d.code }), () => go(next)); }}>
-      <Input label="Verification code" name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} pattern="\d{6}" placeholder="000000" className="text-center font-display text-2xl font-bold tracking-[0.35em]" error={fieldError("code")} />
+      <CodeInput label="Verification code" name="code" error={fieldError("code")} />
       <FormError error={error ?? again.error} /><Button type="submit" busy={busy}>Confirm email</Button>
       <Button variant="ghost" disabled={wait > 0} busy={again.busy} onClick={() => again.run(() => api("POST", "auth/resend", { email }), () => { toast("If the address is waiting to be confirmed, a new code is on its way"); setWait(60); })}>{wait ? `Send a new code in ${wait}s` : "Send a new code"}</Button>
     </form>
@@ -62,4 +61,4 @@ export function Reset() {
       {error?.code === "bad_token" && <LinkButton href="/forgot" variant="secondary">Ask for a new link</LinkButton>}
     </form></>);
 }
-const Done = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="grid justify-items-start gap-3"><span className="grid size-14 place-items-center rounded-2xl bg-green-soft text-green-ink"><Icon name="check" size={28} /></span><h1 className="text-3xl font-extrabold">{title}</h1><p className="text-muted">{children}</p><LinkButton href="/signin" className="mt-3">Go to sign in</LinkButton></div>;
+const Done = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="grid justify-items-start gap-3"><Seal icon="check" size={76} className="mb-2 text-green-ink" /><h1 className="text-[2.4rem] leading-[1.04] font-extrabold tracking-[-0.035em]">{title}</h1><p className="text-muted">{children}</p><LinkButton href="/signin" className="mt-3">Go to sign in</LinkButton></div>;

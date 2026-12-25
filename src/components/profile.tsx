@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 import { api, Button, FormError, Input, Password, useAction, useToast } from "./client";
 import { Icon } from "./icon";
 import { cx } from "./ui";
-function applyTheme(v: string) { document.documentElement.dataset.theme = v; document.cookie = `theme=${v}; path=/; max-age=31536000; samesite=lax`; }
+function applyTheme(v: string, from?: DOMRect) {
+  const root = document.documentElement, set = () => { root.dataset.theme = v; };
+  if (from && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    root.style.setProperty("--wipe-x", `${from.x + from.width / 2}px`); root.style.setProperty("--wipe-y", `${from.y + from.height / 2}px`); root.dataset.wipe = "";
+    void document.startViewTransition(set).finished.finally(() => { delete root.dataset.wipe; });
+  } else set();
+  document.cookie = `theme=${v}; path=/; max-age=31536000; samesite=lax`;
+}
+const THEMES = [["light", "sun", "Light"], ["dark", "moon", "Dark"], ["system", "monitor", "Automatic"]];
 const form = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>; };
 
 export function ProfileForm({ fullName, country }: { fullName: string; country: string }) {
@@ -13,8 +21,8 @@ export function ProfileForm({ fullName, country }: { fullName: string; country: 
 }
 export function ThemePicker({ current }: { current: string }) {
   const [t, set] = useState(current);
-  function pick(v: string) { set(v); applyTheme(v); void api("PATCH", "me", { theme: v }).catch(() => {}); }
-  return <div role="radiogroup" aria-label="Appearance" className="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">{[["light", "sun", "Light"], ["dark", "moon", "Dark"], ["system", "monitor", "Automatic"]].map(([v, i, l]) => <button key={v} type="button" role="radio" aria-checked={t === v} onClick={() => pick(v)} className={cx("flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold", t === v ? "bg-surface shadow-card" : "text-muted")}><Icon name={i} size={17} />{l}</button>)}</div>;
+  function pick(v: string, el: HTMLElement) { set(v); applyTheme(v, el.getBoundingClientRect()); void api("PATCH", "me", { theme: v }).catch(() => {}); }
+  return <div role="radiogroup" aria-label="Appearance" className="relative grid grid-cols-3 gap-1 rounded-2xl bg-sunken p-1"><span aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-1rem)/3)] rounded-xl bg-surface shadow-card transition-transform duration-500 ease-(--ease-spring)" style={{ transform: `translateX(calc(${THEMES.findIndex(([v]) => v === t)} * (100% + 0.25rem)))` }} />{THEMES.map(([v, i, l]) => <button key={v} type="button" role="radio" aria-checked={t === v} onClick={(e) => pick(v, e.currentTarget)} className={cx("relative flex min-h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors", t !== v && "text-muted")}><Icon name={i} size={17} />{l}</button>)}</div>;
 }
 export function ChangePassword() {
   const { busy, error, run, fieldError: f } = useAction(), toast = useToast(), [k, setK] = useState(0);

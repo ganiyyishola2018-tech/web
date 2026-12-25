@@ -78,7 +78,7 @@ export function Toasts({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>{children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-28 z-50 flex justify-center lg:bottom-8">
-        {msg && <p key={msg.k} className="animate-rise rounded-xl bg-plate px-4 py-3 text-sm font-medium text-white shadow-lg">{msg.m}</p>}
+        {msg && <p key={msg.k} className="toast flex items-center gap-2.5 rounded-2xl bg-plate py-3 pr-4.5 pl-3.5 text-[0.93rem] font-semibold text-white shadow-lg ring-1 ring-white/10"><Icon name="circle-check" size={19} className="shrink-0 text-[#62d6a4]" />{msg.m}</p>}
       </div>
     </ToastCtx.Provider>
   );
@@ -105,6 +105,12 @@ export function Input({ label, hint, error, optional, className, ...p }: FieldBa
   const id = useId(), f = { label, hint, error, optional };
   return <Wrap id={id} {...f}><input {...p} {...described(id, f)} className={cx("field", className)} /></Wrap>;
 }
+/** One field, drawn as separate boxes, so pasting and codes filled in by the phone still work. */
+export function CodeInput({ label, error, length = 6, name }: { label: string; error?: string; length?: number; name: string }) {
+  const id = useId(), [v, set] = useState(""), [on, focus] = useState(false), at = Math.min(v.length, length - 1);
+  return <Wrap id={id} label={label} error={error}><div className="relative"><div aria-hidden className="flex justify-between gap-2">{Array.from({ length }, (_, i) => <span key={i} className={cx("grid h-16 min-w-0 flex-1 place-items-center rounded-2xl border-2 bg-surface font-display text-2xl font-extrabold transition-[border-color,scale] duration-200", error ? "border-red" : on && i === at ? "scale-105 border-blue" : v[i] ? "border-ink" : "border-line-strong")}>{v[i] && <span key={v[i]} className="pop">{v[i]}</span>}</span>)}</div>
+    <input {...described(id, { label, error })} name={name} value={v} onChange={(e) => set(e.target.value.replace(/\D/g, "").slice(0, length))} onFocus={() => focus(true)} onBlur={() => focus(false)} inputMode="numeric" autoComplete="one-time-code" required pattern={`\\d{${length}}`} className="absolute inset-0 size-full cursor-text opacity-0" /></div></Wrap>;
+}
 export function Password({ label = "Password", hint, error, ...p }: Partial<FieldBase> & ComponentProps<"input">) {
   const id = useId(), [show, set] = useState(false), f = { label, hint, error };
   return <Wrap id={id} {...f}><div className="relative"><input {...p} {...described(id, f)} type={show ? "text" : "password"} className="field pr-18" /><button type="button" onClick={() => set(!show)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-1 right-1 rounded-lg px-3 text-sm font-semibold text-blue-ink">{show ? "Hide" : "Show"}</button></div></Wrap>;
@@ -120,11 +126,11 @@ export function Select({ label, hint, error, optional, children, ...p }: FieldBa
 export function Choice({ name, value, current, onChange, title, children, icon }: { name: string; value: string; current: string | null; onChange: (v: string) => void; title: string; children?: ReactNode; icon?: string }) {
   const on = current === value;
   return (
-    <label className={cx("flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-blue", on ? "border-blue bg-blue-soft" : "border-line-strong bg-surface hover:bg-sunken")}>
+    <label className={cx("flex cursor-pointer items-start gap-3 rounded-3xl border-2 p-4 transition-[background-color,border-color,scale] duration-200 active:scale-[0.985] has-focus-visible:outline-2 has-focus-visible:outline-blue", on ? "border-blue bg-blue-soft" : "border-transparent bg-surface shadow-card hover:border-line-strong")}>
       <input type="radio" name={name} value={value} checked={on} onChange={() => onChange(value)} className="sr-only" />
       {icon && <Icon name={icon} className={cx("mt-0.5 shrink-0", on ? "text-blue-ink" : "text-muted")} />}
       <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span>{children && <span className="mt-0.5 block text-sm text-muted">{children}</span>}</span>
-      <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-blue bg-blue text-on-blue" : "border-line-strong")}>{on && <Icon name="check" size={13} strokeWidth={3} />}</span>
+      <span className={cx("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-blue bg-blue text-on-blue" : "border-line-strong")}>{on && <Icon name="check" size={13} strokeWidth={3} className="pop" />}</span>
     </label>
   );
 }
@@ -151,12 +157,12 @@ export function FilePicker({ label, hint, files, onChange, accept = "image/*,app
     <div>
       <p className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.93rem] font-semibold">{label}</p>
       {files.length > 0 && <ul className="mb-2 grid gap-2">{files.map((f) => (
-        <li key={f.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2">
+        <li key={f.id} className="pop flex items-center gap-3 rounded-2xl bg-surface p-2 shadow-card">
           {f.mime.startsWith("image/") ? <img src={`/api/v1/files/${f.id}`} alt="" className="size-11 rounded-lg object-cover" /> : <span className="grid size-11 place-items-center rounded-lg bg-sunken text-muted"><Icon name="file" /></span>}
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{f.name}</span>
           <button type="button" aria-label={`Remove ${f.name}`} onClick={() => onChange(files.filter((x) => x.id !== f.id))} className="grid size-11 place-items-center rounded-lg text-muted hover:bg-sunken"><Icon name="x" /></button>
         </li>))}</ul>}
-      {files.length < max && <label htmlFor={id} className="flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-4 py-4 text-center hover:bg-sunken has-focus-visible:outline-2 has-focus-visible:outline-blue">
+      {files.length < max && <label htmlFor={id} className="flex min-h-20 cursor-pointer items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-line-strong bg-surface px-4 py-5 text-center transition-[background-color,scale] duration-150 hover:bg-sunken active:scale-[0.985] has-focus-visible:outline-2 has-focus-visible:outline-blue">
         <input ref={input} id={id} type="file" accept={accept} multiple={!capture} className="sr-only" aria-label={label} onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
         {pending ? <span role="status" className="flex items-center gap-2 font-medium text-muted"><span className="size-4 animate-spin rounded-full border-2 border-current border-r-transparent" />Uploading {pending}</span>
           : <><Icon name={accept.includes("pdf") ? "upload" : "camera"} className="text-blue-ink" /><span className="font-semibold text-blue-ink">{files.length ? "Add another" : "Choose files"}</span></>}
@@ -168,12 +174,15 @@ export function FilePicker({ label, hint, files, onChange, accept = "image/*,app
 
 /** A native dialog, so focus handling and Escape come from the browser. */
 export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null), id = useId();
+  const ref = useRef<HTMLDialogElement>(null), id = useId(), [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
+  // The contents stay while the sheet leaves, then go.
+  useEffect(() => { if (open || !shown) return; const t = setTimeout(() => setShown(false), 230); return () => clearTimeout(t); }, [open, shown]);
   useEffect(() => { const d = ref.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby={id} onClick={(e) => { if (e.target === ref.current) onClose(); }}
-      className="m-auto mb-0 w-full max-w-md rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-[#0a1121]/55 sm:mb-auto sm:rounded-3xl">
-      {open && <div className="animate-rise p-5 pb-8 sm:p-6"><div className="mb-3 flex items-start justify-between gap-4"><h2 id={id} className="text-xl font-bold">{title}</h2><button type="button" aria-label="Close" onClick={onClose} className="-mt-1.5 -mr-1.5 grid size-11 place-items-center rounded-lg text-muted hover:bg-sunken"><Icon name="x" /></button></div>{children}</div>}
+      className="sheet-dialog m-auto mb-0 w-full max-w-md rounded-t-[2rem] bg-surface p-0 text-ink backdrop:bg-[#0a1121]/55 sm:mb-auto sm:rounded-3xl">
+      {(open || shown) && <div className="p-5 pb-8 sm:p-6"><div className="mb-3 flex items-start justify-between gap-4"><h2 id={id} className="text-2xl font-extrabold">{title}</h2><button type="button" aria-label="Close" onClick={onClose} className="-mt-1.5 -mr-1.5 grid size-11 place-items-center rounded-lg text-muted hover:bg-sunken"><Icon name="x" /></button></div>{children}</div>}
     </dialog>
   );
 }

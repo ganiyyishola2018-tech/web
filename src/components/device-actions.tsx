@@ -9,25 +9,6 @@ export function Reveal({ path, last4 }: { path: string; last4: string }) {
   const [v, set] = useState<string | null>(null), { busy, error, run } = useAction();
   return <span className="inline-flex items-center gap-2"><span className="tabular-nums">{v ?? `•••• ${last4}`}</span>{v ? <CopyButton value={v} /> : <Button size="sm" variant="ghost" busy={busy} onClick={() => run(() => api("POST", path, {}), (r) => set(r.value))}>Show</Button>}{error && <span role="alert" className="text-sm text-red-ink">{error.message}</span>}</span>;
 }
-export function QrDialog({ svg, url, reference }: { svg: string; url: string; reference: string }) {
-  const [open, set] = useState(false), toast = useToast();
-  function save() {
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement("canvas"); c.width = 900; c.height = 1040;
-      const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.fillRect(0, 0, 900, 1040); g.imageSmoothingEnabled = false; g.drawImage(img, 80, 80, 740, 740);
-      g.fillStyle = "#101B32"; g.textAlign = "center"; g.font = '800 72px "Manrope Variable", sans-serif'; g.fillText(reference, 450, 930);
-      g.font = '500 30px "Inter Variable", sans-serif'; g.fillText("Check this device on IDENTRA", 450, 985);
-      const a = document.createElement("a"); a.href = c.toDataURL("image/png"); a.download = `${reference}.png`; a.click();
-    };
-    img.src = `data:image/svg+xml,${encodeURIComponent(svg.replace("<svg ", '<svg width="740" height="740" '))}`;
-  }
-  const share = () => navigator.share ? navigator.share({ title: reference, url }).catch(() => {}) : navigator.clipboard.writeText(url).then(() => toast("Link copied"));
-  return (<><Button size="sm" variant="secondary" onClick={() => set(true)}><Icon name="qr" size={17} />QR code</Button>
-    <Dialog open={open} onClose={() => set(false)} title={reference}><div role="img" aria-label={`QR code for ${reference}`} className="mx-auto max-w-64 rounded-2xl bg-white p-4 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-      <p className="mt-4 text-sm text-muted">The code opens the public record. It never shows your details, and it does not prove a device is genuine.</p>
-      <div className="mt-4 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={share}><Icon name="link" size={18} />Share link</Button><Button onClick={save}><Icon name="download" size={18} />Save image</Button></div></Dialog></>);
-}
 export function AddFiles({ id }: { id: string }) {
   const [open, set] = useState(false), [photos, setPhotos] = useState<UploadedFile[]>([]), [docs, setDocs] = useState<UploadedFile[]>([]), { busy, error, run } = useAction(), router = useRouter(), toast = useToast();
   return (<><Button size="sm" variant="secondary" onClick={() => set(true)}><Icon name="plus" size={17} />Add photos or documents</Button>

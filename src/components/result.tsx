@@ -3,7 +3,7 @@ import { month } from "@/lib/format";
 import { DEVICE, DISCLAIMER } from "@/lib/status";
 import type { PublicCheck, PublicResult } from "@/server/public";
 import { Icon } from "./icon";
-import { Badge, cx, LinkButton, SampleTag, tones } from "./ui";
+import { Badge, cx, LinkButton, SampleTag, Seal, tones } from "./ui";
 
 function explain(r: PublicResult): string {
   const kind = r.deviceStatus === "reported_lost" ? "lost" : "stolen";
@@ -30,16 +30,16 @@ export function ResultCard({ r }: { r: PublicResult }) {
     <article className="card p-5"><p className="ref text-lg">{r.reference}</p><h2 className="mt-2 text-xl font-bold">This record has been retired</h2><p className="mt-1 text-muted">Its owner removed the device from IDENTRA, so there is no current status to show. Check the device again with its IMEI or serial number.</p></article>
   );
   return (
-    <article className="card animate-rise overflow-hidden">
-      <div className={cx("flex gap-3.5 p-5", tones[s.tone])}>
-        <Icon name={s.icon} size={28} className="mt-0.5 shrink-0" />
-        <div><p className="text-sm font-semibold">Device status</p><h2 className="text-2xl leading-tight font-extrabold">{s.label}</h2>
+    <article className="card stagger overflow-hidden">
+      <div className={cx("p-5 pt-6", tones[s.tone])}>
+        <Seal icon={s.icon} size={72} className="mb-5" />
+        <div><p className="text-sm font-semibold">Device status</p><h2 className="text-[2.1rem] leading-[1.05] font-extrabold tracking-[-0.035em]">{s.label}</h2>
           {r.reportBasis && <p className="mt-2"><span className="inline-flex rounded-lg bg-surface px-2 py-1 text-[0.8rem] font-semibold">{r.reportBasis === "reviewed" ? "Reviewed by IDENTRA" : "User-submitted, not reviewed"}</span></p>}
           <p className="mt-2 text-[0.95rem] text-ink">{explain(r)}</p></div>
       </div>
       <div className="flex gap-3.5 border-t border-line p-5">
         <Icon name={o.icon} size={28} className={cx("mt-0.5 shrink-0", o.tone === "green" ? "text-green-ink" : o.tone === "amber" ? "text-amber-ink" : "text-muted")} />
-        <div><p className="text-sm font-semibold text-muted">Ownership status</p><h3 className="text-xl font-bold">{o.label}</h3><p className="mt-1 text-[0.95rem] text-muted">{o.text}</p></div>
+        <div><p className="text-sm font-semibold text-muted">Ownership status</p><h3 className="text-2xl font-extrabold">{o.label}</h3><p className="mt-1 text-[0.95rem] text-muted">{o.text}</p></div>
       </div>
       <div className="border-t border-line p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -63,7 +63,7 @@ export function Results({ check, kind }: { check: PublicCheck; kind?: Identifier
     <div className="grid gap-4" aria-live="polite">
       {kind && <p className="text-muted">{KIND_LABEL[kind]} {check.query}</p>}
       {n > 1 && <p className="rounded-2xl bg-amber-soft p-4 text-sm font-medium text-amber-ink">{n} records share this number, because different brands can use the same serial. Look for the one that matches your device.</p>}
-      {n === 0 && <article className="card animate-rise p-5"><Icon name="circle-check" size={28} className="text-muted" /><h2 className="mt-3 text-2xl font-extrabold">No matching report found</h2><p className="mt-1.5 text-muted">Nobody has registered or reported this number in IDENTRA. That tells you nothing about who owns the device, so ask the seller for proof of purchase.</p></article>}
+      {n === 0 && <article className="card p-5 pt-6"><Seal icon="search" size={72} className="text-muted" /><h2 className="mt-5 text-[2.1rem] leading-[1.05] font-extrabold tracking-[-0.035em]">No matching report found</h2><p className="mt-1.5 text-muted">Nobody has registered or reported this number in IDENTRA. That tells you nothing about who owns the device, so ask the seller for proof of purchase.</p></article>}
       {check.results.map((r) => <ResultCard key={r.reference} r={r} />)}
       <Disclaimer />
       <p className="text-sm text-muted">{check.external.length ? check.external.map((e) => `${e.provider}: ${e.detail}`).join(" ") : "Only IDENTRA's own records were checked. No manufacturer, network or police database was searched."}</p>

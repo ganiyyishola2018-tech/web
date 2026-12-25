@@ -16,6 +16,7 @@ Rules for choosing and placing them: never put a recognisable person beside a cl
 | `thanks.jpg` | A man with his phone, hand on his chest | https://www.pexels.com/photo/31515113/ |
 | `handover.jpg` | Two men sit side by side | https://www.pexels.com/photo/37368573/ |
 | `hands.jpg` | Hands hold a phone | https://www.pexels.com/photo/9970966/ |
+| `hold.jpg` | Hands hold a phone, wider crop with room above | https://www.pexels.com/photo/9970966/ |
 | `home.jpg` | A man in blue checks his phone at night | https://www.pexels.com/photo/33129073/ |
 | `start.jpg` | A man in blue with a phone on a stand | https://www.pexels.com/photo/39643111/ |
 | `laptop.jpg` | A person with a laptop on a square | https://www.pexels.com/photo/4860600/ |

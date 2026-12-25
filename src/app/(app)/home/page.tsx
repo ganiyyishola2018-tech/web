@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PhotoPicker } from "@/components/avatar";
-import { DeviceCard } from "@/components/device-card";
 import { Icon } from "@/components/icon";
-import { Photo } from "@/components/photo";
+import { PlateStack } from "@/components/plate";
+import { MeScene, Sheet, Stat } from "@/components/scene";
 import { Empty, LinkButton, Notice, Section } from "@/components/ui";
 import { ago } from "@/lib/format";
+import { plateData } from "@/lib/plate-data";
 import { db } from "@/server/db";
 import { listDevices } from "@/server/devices";
 import { incomingTransfers } from "@/server/ownership";
 import { pageUser } from "@/server/session";
 export const metadata: Metadata = { title: "Home" };
-
-const PORTRAIT = "absolute! top-0 right-0 -z-10 h-44 w-3/5 [mask-image:linear-gradient(to_right,transparent,#000_55%),linear-gradient(to_top,transparent,#000_45%)] [mask-composite:intersect]";
 
 export default async function Home() {
   const u = await pageUser();
@@ -24,29 +23,33 @@ export default async function Home() {
   const verified = devices.filter((d) => d.ownership_status === "verified").length;
   const reported = devices.filter((d) => ["reported_lost", "reported_stolen", "under_investigation"].includes(d.device_status));
   const next = devices.find((d) => ["unverified", "rejected"].includes(d.ownership_status));
+  const tile = "relative flex flex-col justify-between overflow-hidden rounded-3xl p-4 text-[1.05rem] leading-tight font-bold transition-[scale,filter] duration-200 active:scale-[0.97] active:duration-75 hover:brightness-105 sm:p-5";
   return (
     <>
-      <section aria-label="Protection overview" className="relative isolate overflow-hidden rounded-3xl bg-plate p-5 text-white sm:p-6">
-        {u.photoId ? <img src={`/api/v1/files/${u.photoId}`} alt="Your profile photo" className={`${PORTRAIT} max-w-56 object-cover object-[50%_10%]`} /> : <Photo name="home" at="50% 16%" eager sizes="(min-width: 640px) 20rem, 60vw" className={`${PORTRAIT} max-w-80`} />}
-        <div className="flex min-h-32 max-w-[62%] flex-col items-start justify-center gap-3 pb-3"><h1 className="text-[1.75rem] leading-tight font-extrabold sm:text-4xl">Hello, {u.fullName.split(" ")[0]}</h1>
-          {!u.photoId && <PhotoPicker label="Add your photo" className="flex min-h-11 items-center gap-2 rounded-xl bg-white/15 px-3.5 text-sm font-semibold hover:bg-white/25"><Icon name="camera" size={18} />Add your photo</PhotoPicker>}</div>
-        {u.photoId && <PhotoPicker label="Change your photo" className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-[#101b32]/60 hover:bg-[#101b32]/80"><Icon name="camera" size={19} /></PhotoPicker>}
-        <div className="grid grid-cols-3 divide-x divide-white/15">{[[devices.length, "Registered"], [verified, "Verified"], [reported.length, "Reported"]].map(([n, l], i) => <Link key={l} href="/assets" className={i ? "pl-4 sm:pl-6" : ""}><span className="block font-display text-4xl leading-none font-extrabold tabular-nums">{n}</span><span className="mt-1.5 block text-sm text-white/75">{l}</span></Link>)}</div>
-        <p className="mt-5 border-t border-white/15 pt-4 text-[0.95rem] text-white/85">{!devices.length ? "Register your first device to start protecting it." : reported.length ? `${reported[0].name} has an active report.` : next ? <>Next step: <Link href={`/assets/${next.id}/verify-ownership`} className="font-semibold text-white underline decoration-white/40 underline-offset-4">verify you own {next.name}</Link></> : "Every device you registered is verified or in review."}</p>
-      </section>
+      <MeScene on="home">
+        <div className="mt-6 grid grid-cols-3 gap-4 sm:max-w-sm"><Stat n={devices.length} label="Registered" href="/assets" /><Stat n={verified} label="Verified" href="/assets" /><Stat n={reported.length} label="Reported" href="/assets" /></div>
+        <PhotoPicker label={u.photoId ? "Change your photo" : "Add your photo"} className={`mt-5 flex min-h-11 w-fit items-center gap-2 rounded-2xl bg-white/18 px-4 text-sm font-semibold backdrop-blur-sm transition-[background-color,scale] duration-150 hover:bg-white/28 active:scale-[0.97] ${u.photoId ? "max-sm:absolute max-sm:right-5 max-sm:bottom-40 max-sm:mt-0 max-sm:px-3" : ""}`}><Icon name="camera" size={18} />{u.photoId ? <span className="max-sm:sr-only">Change photo</span> : "Add your photo"}</PhotoPicker>
+      </MeScene>
+      <Sheet>
+        <div className="grid gap-3 empty:hidden stagger">
+          {transfers.map((t) => <Notice key={t.id} tone="blue" icon="transfer" title={`A ${t.brand} ${t.model} is being transferred to you`} action={<LinkButton href={`/transfers/${t.id}`} size="sm">Review the transfer</LinkButton>} />)}
+          {counts.contacts > 0 && <Notice tone="amber" icon="message" title={counts.contacts === 1 ? "Someone wrote about your device" : `${counts.contacts} people wrote about your devices`} action={<LinkButton href="/messages" size="sm">Read and respond</LinkButton>} />}
+          {counts.more > 0 && <Notice tone="amber" title="A reviewer needs more evidence" action={<LinkButton href="/assets" size="sm">Open my assets</LinkButton>} />}
+          {reported.length > 0 ? <p className="px-1 text-muted">{reported[0].name} has an active report.</p>
+            : next && <Link href={`/assets/${next.id}/verify-ownership`} className="card flex items-center gap-3.5 p-4 transition-[scale] duration-200 active:scale-[0.98]"><span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blue-soft text-blue-ink"><Icon name="badge-check" size={23} /></span><span className="min-w-0 flex-1"><span className="block text-sm text-muted">Next step</span><span className="line-clamp-2 leading-snug font-bold">Verify you own {next.name}</span></span><Icon name="arrow-right" className="shrink-0 text-muted" /></Link>}
+        </div>
 
-      <div className="mt-4 grid gap-3 empty:hidden">
-        {transfers.map((t) => <Notice key={t.id} tone="blue" icon="transfer" title={`A ${t.brand} ${t.model} is being transferred to you`} action={<LinkButton href={`/transfers/${t.id}`} size="sm">Review the transfer</LinkButton>} />)}
-        {counts.contacts > 0 && <Notice tone="amber" icon="message" title={counts.contacts === 1 ? "Someone wrote about your device" : `${counts.contacts} people wrote about your devices`} action={<LinkButton href="/messages" size="sm">Read and respond</LinkButton>} />}
-        {counts.more > 0 && <Notice tone="amber" title="A reviewer needs more evidence" action={<LinkButton href="/assets" size="sm">Open my assets</LinkButton>} />}
-      </div>
+        <nav aria-label="Quick actions" className="stagger mt-3 grid grid-cols-2 grid-rows-[6.5rem_6.5rem] gap-3">
+          <Link href="/register" className={`${tile} row-span-2 bg-[#2563eb] text-white`}><svg aria-hidden viewBox="0 0 100 100" className="absolute -top-7 -right-16 size-44 opacity-25" fill="none" stroke="#fff" strokeWidth="9"><path d="M64 5H28A23 23 0 0 0 5 28V64" /><path d="M36 95H72A23 23 0 0 0 95 72V36" /></svg><span className="grid size-12 place-items-center rounded-2xl bg-white text-[#2563eb]"><Icon name="plus" size={26} strokeWidth={2.4} /></span><span className="text-[1.45rem] leading-[1.08] font-extrabold tracking-[-0.02em]">Register<br />a device</span></Link>
+          <Link href="/verify" className={`${tile} bg-plate text-white`}><Icon name="scan" size={25} />Verify a device</Link>
+          <Link href="/report" className={`${tile} bg-red-soft text-red-ink`}><Icon name="flag" size={24} />Report lost or stolen</Link>
+        </nav>
 
-      <nav aria-label="Quick actions" className="mt-4 grid grid-cols-3 gap-2.5">{[["/register", "plus", "Register a device", "bg-blue text-white"], ["/verify", "scan", "Verify a device", "bg-blue-soft text-blue-ink"], ["/report", "flag", "Report lost or stolen", "bg-red-soft text-red-ink"]].map(([h, i, l, c]) => <Link key={h} href={h} className="card flex flex-col gap-3 p-3.5 text-sm leading-snug font-semibold transition-[border-color,scale] duration-150 hover:border-line-strong active:scale-[0.97] sm:p-4 sm:text-[0.95rem]"><span className={`grid size-10 place-items-center rounded-xl ${c}`}><Icon name={i} size={21} /></span>{l}</Link>)}</nav>
-
-      <Section title="Recently registered" action={devices.length > 3 && <Link href="/assets" className="link text-sm">See all {devices.length}</Link>}>
-        {devices.length ? <div className="grid gap-3">{devices.slice(0, 3).map((d) => <DeviceCard key={d.id} d={d} />)}</div> : <Empty icon="smartphone" photo={{ name: "start", at: "50% 22%" }} title="No devices yet" action={<LinkButton href="/register">Register a device</LinkButton>}>Start with the phone in your hand. You only need its IMEI or serial number.</Empty>}
-      </Section>
-      {activity.length > 0 && <Section title="Recent activity" action={<Link href="/notifications" className="link text-sm">See all</Link>}><ul className="card divide-y divide-line">{activity.map((n) => <li key={n.id}><Link href={n.href ?? "/notifications"} className="flex items-baseline justify-between gap-4 px-4 py-3.5 hover:bg-sunken"><span className="min-w-0"><span className="block font-semibold">{n.title}</span><span className="block text-sm text-muted">{n.body}</span></span><time className="shrink-0 text-sm text-muted">{ago(n.created_at)}</time></Link></li>)}</ul></Section>}
+        <Section title="Recently registered" action={devices.length > 3 && <Link href="/assets" className="link text-sm">See all {devices.length}</Link>}>
+          {devices.length ? <PlateStack devices={devices.slice(0, 3).map(plateData)} /> : <Empty icon="smartphone" photo={{ name: "start", at: "50% 22%" }} title="No devices yet" action={<LinkButton href="/register">Register a device</LinkButton>}>Start with the phone in your hand. You only need its IMEI or serial number.</Empty>}
+        </Section>
+        {activity.length > 0 && <Section title="Recent activity" action={<Link href="/notifications" className="link text-sm">See all</Link>}><ul className="card divide-y divide-line overflow-hidden">{activity.map((n) => <li key={n.id} className="reveal"><Link href={n.href ?? "/notifications"} className="flex items-baseline justify-between gap-4 px-4 py-4 transition-colors hover:bg-sunken active:bg-sunken"><span className="min-w-0"><span className="block font-semibold">{n.title}</span><span className="block text-sm text-muted">{n.body}</span></span><time className="shrink-0 text-sm text-muted">{ago(n.created_at)}</time></Link></li>)}</ul></Section>}
+      </Sheet>
     </>
   );
 }

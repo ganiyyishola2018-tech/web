@@ -2,9 +2,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, Button, Dialog, FormError, uploadFile, useAction, useToast } from "./client";
-import { Icon } from "./icon";
 
-const SIZE = 640, MAX_ZOOM = 4;
+const SIZE = 1080, MAX_ZOOM = 4;
 type Pic = { url: string; el: HTMLImageElement; w: number; h: number };
 type View = { x: number; y: number; zoom: number };
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -51,9 +50,10 @@ export function PhotoPicker({ label, className, children }: { label: string; cla
   }
   const save = () => run(async () => {
     const c = document.createElement("canvas"), g = c.getContext("2d")!, s = side / view.zoom;
-    c.width = c.height = SIZE;
-    g.fillStyle = "#fff"; g.fillRect(0, 0, SIZE, SIZE);
-    g.drawImage(pic!.el, view.x - s / 2, view.y - s / 2, s, s, 0, 0, SIZE, SIZE);
+    const out = Math.round(clamp(s, 320, SIZE)); // sharp enough to fill a phone, never enlarged
+    c.width = c.height = out;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, out, out);
+    g.drawImage(pic!.el, view.x - s / 2, view.y - s / 2, s, s, 0, 0, out, out);
     const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
     if (!blob) throw new ApiError("We could not prepare that photo. Try another one.", "client", 0);
     const { id } = await uploadFile(new File([blob], "profile.jpg", { type: "image/jpeg" }));
@@ -90,5 +90,3 @@ export function RemovePhoto() {
   const { busy, error, run } = useAction(), router = useRouter(), toast = useToast();
   return <><Button size="sm" variant="ghost" className="-ml-3" busy={busy} onClick={() => run(() => api("PUT", "me/photo", { fileId: null }), () => { toast("Photo removed"); router.refresh(); })}>Remove photo</Button><FormError error={error} /></>;
 }
-/** The camera badge on the edge of the profile picture. */
-export const CameraBadge = () => <span className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border-2 border-canvas bg-blue text-on-blue"><Icon name="camera" size={16} /></span>;

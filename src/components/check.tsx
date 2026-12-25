@@ -1,11 +1,12 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { KIND_HELP, parseReference, type IdentifierKind } from "@/lib/identifiers";
 import type { PublicCheck } from "@/server/public";
 import { api, Button, FormError, Input, useAction } from "./client";
 import { Icon } from "./icon";
 import { Results } from "./result";
+import { Sheet } from "./scene";
 import { cx } from "./ui";
 
 type Method = "imei" | "serial" | "reference";
@@ -15,7 +16,8 @@ const TABS: { m: Method; label: string; field: string; placeholder: string; hint
   { m: "reference", label: "IDENTRA ID", field: "IDENTRA ID", placeholder: "IDT-8K42-M91X", hint: "Shown on the owner's IDENTRA record and next to its QR code." },
 ];
 
-export function Check({ compact }: { compact?: boolean }) {
+/** `scene` is the picture above the form. It goes away with the answer: a face must never sit beside a report. */
+export function Check({ compact, scene, note }: { compact?: boolean; scene?: ReactNode; note?: ReactNode }) {
   const [m, setM] = useState<Method>("imei"), [value, setValue] = useState(""), [result, setResult] = useState<PublicCheck | null>(null), [scan, setScan] = useState(false);
   const { busy, error, run, fieldError, clear } = useAction(), router = useRouter(), top = useRef<HTMLDivElement>(null);
   const tab = TABS.find((t) => t.m === m)!;
@@ -23,13 +25,13 @@ export function Check({ compact }: { compact?: boolean }) {
     e.preventDefault();
     const ref = parseReference(value);
     if (ref && (m === "reference" || /^\s*idt/i.test(value))) return router.push(`/v/${ref}`);
-    void run(() => api("POST", "check", { method: m, value }, { retry: true }), (r) => { setResult(r); requestAnimationFrame(() => top.current?.focus()); });
+    void run(() => api("POST", "check", { method: m, value }, { retry: true }), (r) => { setResult(r); requestAnimationFrame(() => { top.current?.focus({ preventScroll: !!scene }); if (scene) scrollTo({ top: 0 }); }); });
   }
-  if (result) return <div ref={top} tabIndex={-1} className="outline-none"><Results check={result} kind={m as IdentifierKind} /><Button variant="secondary" className="mt-4 w-full" onClick={() => { setResult(null); setValue(""); }}>Check another device</Button></div>;
-  return (
+  if (result) return <div ref={top} tabIndex={-1} className="outline-none">{scene && <h1 className="mb-6 text-[2.1rem] leading-[1.06] font-extrabold tracking-[-0.035em] sm:text-4xl">What we found</h1>}<Results check={result} kind={m as IdentifierKind} /><Button variant="secondary" className="mt-4 w-full" onClick={() => { setResult(null); setValue(""); }}>Check another device</Button></div>;
+  const form = (
     <div className={cx("relative overflow-clip rounded-xl [overflow-clip-margin:6px]", busy && "scanning")}>
-      <div role="tablist" aria-label="Check with" className="relative mb-5 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1"><span aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-1rem)/3)] rounded-lg bg-surface shadow-card transition-transform duration-200 ease-out" style={{ transform: `translateX(calc(${TABS.indexOf(tab)} * (100% + 0.25rem)))` }} />{TABS.map((t) => (
-        <button key={t.m} type="button" role="tab" aria-selected={m === t.m} onClick={() => { setM(t.m); clear(); }} className={cx("relative min-h-11 rounded-lg px-1 text-sm font-semibold transition-colors", m === t.m ? "text-ink" : "text-muted hover:text-ink")}>{t.label}</button>))}
+      <div role="tablist" aria-label="Check with" className="relative mb-5 grid grid-cols-3 gap-1 rounded-2xl bg-sunken p-1"><span aria-hidden className="absolute inset-y-1 left-1 w-[calc((100%-1rem)/3)] rounded-xl bg-surface shadow-card transition-transform duration-500 ease-(--ease-spring)" style={{ transform: `translateX(calc(${TABS.indexOf(tab)} * (100% + 0.25rem)))` }} />{TABS.map((t) => (
+        <button key={t.m} type="button" role="tab" aria-selected={m === t.m} onClick={() => { setM(t.m); clear(); }} className={cx("relative min-h-12 rounded-xl px-1 text-sm font-semibold transition-colors", m === t.m ? "text-ink" : "text-muted hover:text-ink")}>{t.label}</button>))}
       </div>
       <form method="post" onSubmit={submit} className="grid gap-4">
         <Input label={tab.field} hint={tab.hint} placeholder={tab.placeholder} value={value} onChange={(e) => setValue(e.target.value)} inputMode={m === "imei" ? "numeric" : "text"} autoCapitalize="characters" autoComplete="off" spellCheck={false} required maxLength={60}
@@ -43,6 +45,8 @@ export function Check({ compact }: { compact?: boolean }) {
       {scan && <Scanner onClose={() => setScan(false)} onFound={(ref) => router.push(`/v/${ref}`)} />}
     </div>
   );
+  if (!scene) return form;
+  return <div data-busy={busy}>{scene}<Sheet>{form}{note}</Sheet></div>;
 }
 
 type Decode = (source: CanvasImageSource, w: number, h: number) => Promise<string | null>;
@@ -92,11 +96,11 @@ function Scanner({ onClose, onFound }: { onClose: () => void; onFound: (ref: str
     } catch { setMsg("We could not open that photo."); }
   }
   return (
-    <dialog ref={box} onClose={onClose} aria-label="Scan a QR code" className="m-auto w-full max-w-md rounded-3xl bg-plate p-5 text-white backdrop:bg-[#0a1121]/70">
+    <dialog ref={box} onClose={onClose} aria-label="Scan a QR code" className="sheet-dialog m-auto w-full max-w-md rounded-[2rem] bg-plate p-5 text-white backdrop:bg-[#0a1121]/70">
       <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-bold">Scan a QR code</h2><button type="button" aria-label="Close" onClick={onClose} className="grid size-11 place-items-center rounded-lg hover:bg-white/10"><Icon name="x" /></button></div>
       <div className="relative aspect-square overflow-hidden rounded-2xl bg-black/40">
         <video ref={video} muted playsInline className="size-full object-cover" />
-        <svg viewBox="0 0 100 100" aria-hidden className="absolute inset-[18%]" fill="none" strokeWidth="3"><path stroke="#fff" d="M60 2H20A18 18 0 0 0 2 20V60" /><path stroke="#5B8DF7" d="M40 98H80A18 18 0 0 0 98 80V40" /></svg>
+        <svg viewBox="0 0 100 100" aria-hidden className="brackets absolute inset-[18%] overflow-visible" fill="none" strokeWidth="3"><path stroke="#fff" d="M60 2H20A18 18 0 0 0 2 20V60" /><path stroke="#5B8DF7" d="M40 98H80A18 18 0 0 0 98 80V40" /></svg>
         {!live && !msg && <p role="status" className="absolute inset-0 grid place-items-center text-sm">Starting the camera</p>}
       </div>
       <p aria-live="polite" className="mt-4 min-h-11 text-[0.93rem] text-white/85">{msg ?? "Point your camera at the code on the IDENTRA record."}</p>
