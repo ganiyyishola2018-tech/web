@@ -144,6 +144,15 @@ The logo is two halves closing around one asset, and the app moves the same way.
 - `onboarding.tsx`: three shots that play by themselves, each acting its step out.
 - Everything keeps still when the phone asks for reduced motion, until the person presses Play in onboarding or "Turn on motion" in Profile. Those buttons only show on such phones. By the owner's decision there is no button that stops motion. A new animation must look finished without its keyframes, because that is what they see.
 
+### Front page
+
+`/` opens with a full-screen scene drawn by our own WebGL2 code in `src/components/cells`, with no 3D library. 558 cells flow along an infinity shape and never overlap. The page is always dark and uses DM Sans and Instrument Serif; the app keeps Manrope and Inter.
+
+- Moving the pointer wakes nearby cells. Holding Space, a finger or the sparkle button starts a burst of colour. **F** or the ∞ button changes the shape. **P** pauses.
+- Blue stands for a registered device, green for a verified owner and red for a report. It is an illustration and never shows real numbers.
+- With reduced motion the scene is one still picture. Without WebGL2 a plain gradient stays. On slow devices it lowers its own resolution.
+- `window.__render(seconds)` in the browser console draws one exact frame, for making videos.
+
 ### Photos
 
 Photographs of people live in `brand/photos`, with their sources and usage rules in its README. Swap a file, run `npm run photos:build`, commit. They come from Pexels: before a commercial launch, replace them with photos that have signed model releases.
