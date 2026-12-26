@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { Button } from "./client";
 import { Icon } from "./icon";
-import { calm, LivePhoto, setMotion } from "./live";
+import { calm, LivePhoto, startMotion } from "./live";
 import { Waves } from "./orbit";
 import type { PhotoName } from "./photo";
 import { cx, LinkButton, Logo, Rise } from "./ui";
@@ -36,10 +36,10 @@ const ACTS: ReactNode[] = [
 ];
 
 const COVER = 430; // ms until the halves of the wipe have met; the picture changes behind them
-/** A short film in three shots. It moves on by itself, follows the finger, and can be paused. */
+/** A short film in three shots. It moves on by itself and follows the finger. It waits only while a keyboard is on its controls. */
 export function Onboarding() {
   const [i, set] = useState(0), [shown, show] = useState(0), [wipe, setWipe] = useState(0), covering = useRef(0), [go, setGo] = useState(false), [paused, setPaused] = useState(false), strip = useRef<HTMLDivElement>(null), target = useRef<number | null>(null);
-  const [, redraw] = useState(0), still = useSyncExternalStore(() => () => {}, calm, () => false), playing = !still && !paused;
+  const [, redraw] = useState(0), still = useSyncExternalStore(() => () => {}, calm, () => false);
   function to(n: number) {
     const el = strip.current!;
     clearTimeout(covering.current); target.current = n; set(n);
@@ -54,7 +54,6 @@ export function Onboarding() {
     const n = Math.min(LAST, Math.max(0, Math.round(at))); set(n); show(n);
   }
   const free = () => { if (covering.current) { clearTimeout(covering.current); covering.current = 0; show(i); strip.current!.scrollTo({ left: i * strip.current!.clientWidth, behavior: "auto" }); } target.current = null; };
-  function toggle() { if (still) { setMotion(true); setPaused(false); redraw((x) => x + 1); } else setPaused(!paused); }
   return (
     <main data-paused={paused || undefined} className="relative h-dvh min-h-[36rem] overflow-hidden bg-[#101b32] text-white">
       <h1 className="sr-only">Welcome to IDENTRA</h1>
@@ -72,9 +71,9 @@ export function Onboarding() {
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-[#101b32]/70 to-transparent" />
       {wipe > 0 && <div key={wipe} aria-hidden className="wipe pointer-events-none absolute inset-0"><i /><i /><svg viewBox="0 0 64 64" fill="none" stroke="#fff" strokeWidth="6"><path d="M40 6H20A14 14 0 0 0 6 20V40" /><path stroke="#8db1fb" d="M24 58H44A14 14 0 0 0 58 44V24" /><rect x="25" y="25" width="14" height="14" rx="4" fill="#fff" stroke="none" /></svg></div>}
-      <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-5 lg:px-[max(4rem,8vw)]"><Link href="/" aria-label="IDENTRA home" className="py-2"><Logo onDark /></Link><div className="flex items-center"><button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid size-11 place-items-center rounded-xl hover:bg-white/15"><Icon name={playing ? "pause" : "play"} size={19} /></button>{i < LAST && <Link href="/signup" className="grid min-h-11 place-items-center rounded-xl px-3 font-semibold hover:bg-white/15">Skip</Link>}</div></header>
+      <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-5 lg:px-[max(4rem,8vw)]"><Link href="/" aria-label="IDENTRA home" className="py-2"><Logo onDark /></Link><div className="flex items-center">{still && <button type="button" onClick={() => { startMotion(); redraw((x) => x + 1); }} aria-label="Play" className="grid size-11 place-items-center rounded-xl hover:bg-white/15"><Icon name="play" size={19} /></button>}{i < LAST && <Link href="/signup" className="grid min-h-11 place-items-center rounded-xl px-3 font-semibold hover:bg-white/15">Skip</Link>}</div></header>
       <p aria-live="polite" className="sr-only">Step {i + 1} of {STEPS.length}: {STEPS[i].title}</p>
-      <div className="absolute inset-x-6 bottom-6 mx-auto max-w-md lg:right-auto lg:bottom-10 lg:left-[max(4rem,8vw)] lg:mx-0 lg:w-[32vw]" onFocusCapture={(e) => { if (e.target.matches(":focus-visible")) setPaused(true); }}>
+      <div className="absolute inset-x-6 bottom-6 mx-auto max-w-md lg:right-auto lg:bottom-10 lg:left-[max(4rem,8vw)] lg:mx-0 lg:w-[32vw]" onFocusCapture={(e) => { if (e.target.matches(":focus-visible")) setPaused(true); }} onBlurCapture={() => setPaused(false)}>
         <div className="mb-3 flex gap-2" role="group" aria-label="Steps">{STEPS.map((t, n) => <button key={t.title} type="button" aria-label={`Step ${n + 1}: ${t.title}`} aria-current={n === i ? "step" : undefined} onClick={() => to(n)} className="flex-1 py-3 focus-visible:outline-white"><span className="block h-1 overflow-hidden rounded-full bg-white/30">{n < i ? <span className="block h-full bg-white" /> : n === i && (go || still) && <span key={`${i}-${still}`} className="story-bar block h-full bg-white" onAnimationEnd={() => { if (i < LAST) to(i + 1); }} />}</span></button>)}</div>
         <div key={i === LAST ? "last" : "next"} className="grid min-h-29 content-start gap-2">{i === LAST ? <><LinkButton href="/signup" className="pop">Create an account</LinkButton><LinkButton href="/signin" variant="ghost" className="text-white! hover:bg-white/15!">I already have an account</LinkButton></> : <><Button onClick={() => to(i + 1)}>Continue<Icon name="arrow-right" size={19} /></Button><p className="grid min-h-13 place-items-center text-center text-sm text-white/85"><span>Only want to check a device? <Link href="/verify" className="font-semibold whitespace-nowrap text-white underline decoration-white/50 underline-offset-4">No account needed</Link></span></p></>}</div>
       </div>

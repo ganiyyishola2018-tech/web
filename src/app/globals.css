@@ -99,8 +99,8 @@
  *   plate            a device is one card, wherever it appears. It grows, flips and locks, and is never replaced
  *   seal             brackets close around every answer
  *   camera           photos are filmed, not shown: a slow move that never stops, with people nearer than their background
- * Screens and answers move once, when something happens. Only the camera and a few quiet highlights keep going, and
- * Profile has a switch that stops all of it.
+ * Screens and answers move once, when something happens. The camera, what circles people and a few
+ * highlights keep going. The app has no switch to stop them; a phone set to remove animations does.
  */
 .page > * { animation: enter 0.7s var(--ease-lock) backwards; }
 .page > :is([data-scene], [data-still]) { animation: none; }
@@ -386,11 +386,9 @@
   .ref { @apply font-display font-bold whitespace-nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
   .link { @apply font-medium text-blue-ink underline decoration-blue-ink/30 underline-offset-4 hover:decoration-blue-ink; }
 }
-/* Keeping still. The person's own choice comes first, then the phone's. Every resting state above is the finished one. */
+/* Keeping still, on phones set to remove animations, until the person starts motion here. Every resting state above is the finished one. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="on"]) { &, & *, & ::before, & ::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
   :root:not([data-motion="on"])::view-transition-group(*), :root:not([data-motion="on"])::view-transition-old(*), :root:not([data-motion="on"])::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }
-:root[data-motion="off"] { &, & *, & ::before, & ::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
-:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 @media print { nav, header, .no-print { display: none !important; } }

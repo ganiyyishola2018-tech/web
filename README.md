@@ -129,8 +129,8 @@ The logo is two halves closing around one asset, and the app moves the same way.
 - `live.tsx`: photos are filmed by a slow camera that never stops. Nothing starts until the photo has arrived, so slow connections see it too. People in `brand/photos/layers` are cut out and move nearer than their background.
 - `orbit.tsx`: what moves around people. Devices circle in front of and behind a cut-out person; where that would cross a face, light crosses the background instead. A person's own photo is framed at its edges.
 - `alive.tsx`: photos shift as the phone tilts (`data-depth` is how far, in pixels) and the mark closes around each touch. iPhones only allow tilt after asking, so it is left out there.
-- `onboarding.tsx`: three shots that play by themselves, each acting its step out, with a pause button.
-- Everything keeps still when the phone asks for reduced motion, unless the person turns on the Motion switch in Profile or presses Play. A new animation must look finished without its keyframes, because that is what they see.
+- `onboarding.tsx`: three shots that play by themselves, each acting its step out.
+- Everything keeps still when the phone asks for reduced motion, until the person presses Play in onboarding or "Turn on motion" in Profile. Those buttons only show on such phones. By the owner's decision there is no button that stops motion. A new animation must look finished without its keyframes, because that is what they see.
 
 ### Photos
 

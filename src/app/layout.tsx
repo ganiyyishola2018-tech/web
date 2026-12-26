@@ -37,7 +37,7 @@ const HOLD_FORMS = `addEventListener("submit",function(e){if(e.target.method==="
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const motion = (await cookies()).get("motion")?.value;
   return (
-    <html lang="en" data-theme={await currentTheme()} data-motion={["on", "off"].find((m) => m === motion)}>
+    <html lang="en" data-theme={await currentTheme()} data-motion={motion === "on" ? "on" : undefined}>
       <body><script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HOLD_FORMS }} /><Toasts>{children}</Toasts><Pwa /><Alive /></body>
     </html>
   );

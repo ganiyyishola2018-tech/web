@@ -5,9 +5,9 @@ import { ALT, type PhotoName } from "./photo";
 import { Rays, Ring } from "./orbit";
 import { cx } from "./ui";
 
-/** True when things should keep still: the person said so here, or their phone did and they have not said otherwise. */
-export const calm = () => { const m = document.documentElement.dataset.motion; return m === "off" || (m !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches); };
-export function setMotion(on: boolean) { document.documentElement.dataset.motion = on ? "on" : "off"; document.cookie = `motion=${on ? "on" : "off"}; path=/; max-age=31536000; samesite=lax`; }
+/** True when things should keep still: the phone is set to, and the person has not started motion here. The app has no way to stop it. */
+export const calm = () => document.documentElement.dataset.motion !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function startMotion() { document.documentElement.dataset.motion = "on"; document.cookie = "motion=on; path=/; max-age=31536000; samesite=lax"; }
 
 type Layers = { w: number; h: number; color: string; files: [number, string][]; back?: string; front?: [number, string][] };
 const set = (f: [number, string][]) => f.map(([w, n]) => `/photos/${n} ${w}w`).join(", ");
