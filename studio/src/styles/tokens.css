@@ -1,0 +1,28 @@
+:root {
+  --u: min(100vw / 1440, 100svh / 900);
+  --edge: calc(40 * var(--u));
+  --frame: min(100%, calc(1440 * var(--u)));
+
+  --black: #000;
+  --white: #fff;
+  --accent: #19b04f; /* Tech Mold green */
+  --accent-soft: #7fe3a0;
+  --on-accent: #031208;
+  --grey: #949494;
+  --pill-text: #a9a9a9;
+  --muted: rgba(255, 255, 255, 0.6);
+  --rule: rgba(229, 231, 235, 0.28);
+  --dusk: linear-gradient(180deg, #000 0%, #0a5c2b 62%, #118039 100%);
+
+  --display: 'Mona Sans', 'Arial Narrow', system-ui, sans-serif;
+  --body: 'Geist', system-ui, sans-serif;
+  --ease: cubic-bezier(0.44, 0, 0.56, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (max-width: 1023.98px) {
+  :root {
+    --u: min(100vw / 415, 100svh / 760);
+    --edge: calc(20 * var(--u));
+    --frame: 100%;
+  }
+}

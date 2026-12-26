@@ -1,0 +1,43 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--black); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--black); color: var(--white); overflow-x: clip;
+  font: 400 calc(18 * var(--u)) / calc(20 * var(--u)) var(--body); letter-spacing: -0.045em;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+img, canvas { display: block; }
+::selection { background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 4px; border-radius: 4px; }
+
+.frame { position: relative; width: var(--frame); height: 100%; margin: 0 auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.trim, .trim-display { display: block; line-height: var(--lh, 1em); text-box: trim-both cap alphabetic; }
+.trim-display { font-family: var(--display); font-stretch: 87.5%; }
+@supports not (text-box: trim-both cap alphabetic) {
+  .trim { margin-block: calc(0.35em - var(--lh, 1em) / 2) calc(0.36em - var(--lh, 1em) / 2); }
+  .trim-display { margin-block: calc(0.344em - var(--lh, 1em) / 2) calc(0.385em - var(--lh, 1em) / 2); }
+}
+
+.pill {
+  display: inline-flex; padding: calc(16 * var(--u)) calc(20 * var(--u)); border-radius: 999px;
+  background: var(--white); color: var(--black); white-space: nowrap;
+  transition: background-color 0.25s, color 0.25s, transform 0.25s;
+}
+.pill-accent { background: var(--accent); color: var(--on-accent); }
+@media (hover: hover) {
+  .pill:hover { background: var(--accent); color: var(--on-accent); transform: scale(1.04); }
+  .pill-accent:hover { background: var(--white); color: var(--black); }
+}
+@media (max-width: 1023.98px) {
+  body { font-size: calc(16 * var(--u)); line-height: calc(19 * var(--u)); }
+  .pill { padding: calc(16 * var(--u)) calc(18 * var(--u)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

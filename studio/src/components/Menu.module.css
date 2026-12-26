@@ -1,0 +1,10 @@
+.scrim { position: absolute; inset: 0; z-index: 3; background: rgba(0, 0, 0, 0.55); opacity: 0; visibility: hidden; transition: opacity 0.42s, visibility 0.42s; }
+.scrim[data-open='true'] { opacity: 1; visibility: visible; }
+.panel {
+  position: absolute; z-index: 4; inset: 0 0 auto; height: calc(507 * var(--u)); background: var(--black);
+  display: flex; flex-direction: column; align-items: center; gap: calc(22 * var(--u)); padding-top: calc(106 * var(--u));
+  font: 500 calc(96 * var(--u)) / 1 var(--display); font-stretch: 87.5%; letter-spacing: -0.04em;
+  opacity: 0; visibility: hidden; transform: translateY(calc(-24 * var(--u))); transition: opacity 0.42s var(--ease), transform 0.42s var(--ease), visibility 0.42s;
+}
+.panel[data-open='true'] { opacity: 1; visibility: visible; transform: none; }
+@media (max-width: 1023.98px) { .panel { height: calc(360 * var(--u)); padding-top: calc(95 * var(--u)); gap: calc(20 * var(--u)); font-size: calc(56 * var(--u)); } }

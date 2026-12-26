@@ -1,0 +1,7 @@
+.letters { display: inline-flex; }
+.clip { display: block; height: 1em; overflow: hidden; line-height: 1em; padding-right: 0.05em; margin-right: -0.05em; }
+.track { display: block; transition: transform 0.45s var(--ease-out); }
+.track > span { display: block; height: 1em; }
+.track > span:last-child { color: var(--accent); }
+@media (hover: hover) { a:hover .track { transform: translateY(-1em); } }
+a:focus-visible .track { transform: translateY(-1em); }

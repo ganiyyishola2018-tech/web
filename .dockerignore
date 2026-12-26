@@ -5,5 +5,6 @@
 !.env.example
 .data
 node_modules
+studio
 test-results
 playwright-report

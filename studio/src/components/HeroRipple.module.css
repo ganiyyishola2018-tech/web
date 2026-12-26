@@ -1,0 +1,6 @@
+.host { position: absolute; inset: 0; pointer-events: none; }
+.host canvas { width: 100%; height: 100%; opacity: 0; }
+.host[data-fallback] {
+  mix-blend-mode: screen; filter: blur(9px);
+  background: radial-gradient(circle calc(180 * var(--u)) at var(--x, -50%) var(--y, -50%), rgba(25, 176, 79, 0.5), rgba(25, 176, 79, 0.1) 45%, transparent 73%);
+}

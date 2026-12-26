@@ -1,0 +1,11 @@
+.nav { position: absolute; z-index: 6; top: calc(28 * var(--u)); left: var(--edge); right: var(--edge); height: calc(45 * var(--u)); display: flex; align-items: center; justify-content: space-between; }
+.clock { font-variant-numeric: tabular-nums; }
+.clock span { color: var(--muted); }
+.menu { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: calc(8 * var(--u)); padding: calc(8 * var(--u)) calc(16 * var(--u)); font-size: calc(14 * var(--u)); letter-spacing: -0.025em; }
+.icon { display: flex; align-items: center; gap: calc(2 * var(--u)); height: calc(13 * var(--u)); }
+.icon i { width: calc(2 * var(--u)); height: calc(var(--h) * var(--u)); background: currentColor; transition: height 0.28s var(--ease-out); }
+@media (hover: hover) { .menu:hover i { background: var(--accent-soft); } }
+@media (max-width: 1023.98px) {
+  .nav { top: calc(20 * var(--u)); font-size: calc(14 * var(--u)); }
+  .clock span { display: none; }
+}
