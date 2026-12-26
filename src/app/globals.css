@@ -25,12 +25,6 @@
   --c-red: #e5484d; --c-red-ink: #f8928f; --c-red-soft: #3d1a22;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
 }
-/* The public front page is always dark, whatever the theme. See components/cells. */
-.site {
-  @apply theme-dark;
-  --c-canvas: #030507; --c-surface: #0a1519; --c-sunken: #04090c; --c-line: #1a2a2f; --c-line-strong: #4b6066;
-  --c-ink: #eaf4f0; --c-muted: #9db0ae; --c-plate: #061014; --c-plate-2: #0e1f24;
-}
 /* The staff console: graphite, square and compact, with colour kept for status. Set by the server, never by a person's theme. */
 :root[data-theme="console"] {
   color-scheme: dark;

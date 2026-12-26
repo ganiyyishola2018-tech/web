@@ -34,7 +34,7 @@ Green, amber and red only ever carry status, always with an icon and a word. Sma
 
 ## Type
 
-Manrope for headings and IDs, Inter for everything else. Both are bundled with the app. The public front page is the exception: DM Sans, with Instrument Serif italic for the second half of a headline.
+Manrope for headings and IDs, Inter for everything else. Both are bundled with the app.
 
 ## Voice
 
