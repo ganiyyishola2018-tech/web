@@ -6,10 +6,12 @@
 .item { border-top: 1px solid var(--rule); }
 .item:nth-last-child(2) { border-bottom: 1px solid var(--rule); }
 /* isolate: the white fill inverts only the row's own text, so it stays black on white */
-.row { position: relative; isolation: isolate; display: grid; grid-template-columns: 6fr 3fr 1fr auto; align-items: center; height: calc(106 * var(--u)); padding: 0 calc(12 * var(--u)); }
+.row { position: relative; isolation: isolate; display: grid; grid-template-columns: calc(80 * var(--u)) 6fr 3fr 1fr auto; align-items: center; height: calc(106 * var(--u)); padding: 0 calc(12 * var(--u)); }
 .play::after { content: ''; position: absolute; inset: 0; }
-.name { font-size: calc(64 * var(--u)); font-weight: 500; letter-spacing: -0.045em; white-space: nowrap; transition: transform 0.4s var(--ease-out); }
-@media (hover: hover) { .item:hover .name { transform: translateX(calc(12 * var(--u))); } }
+.name { font-size: calc(64 * var(--u)); font-weight: 500; letter-spacing: -0.045em; white-space: nowrap; }
+.number { color: var(--muted); }
+.play { display: flex; align-items: center; gap: calc(20 * var(--u)); }
+.play svg { flex: none; width: calc(16 * var(--u)); height: calc(20 * var(--u)); }
 .time { font-variant-numeric: tabular-nums; }
 .link { position: relative; z-index: 1; padding: calc(14 * var(--u)) calc(18 * var(--u)); border: 1px solid currentColor; border-radius: 999px; transition: background-color 0.25s, color 0.25s; }
 @media (hover: hover) { .link:hover { background: var(--white); color: var(--black); } }
@@ -30,7 +32,9 @@
   .head { flex-direction: column; gap: calc(16 * var(--u)); }
   .list { margin-top: calc(36 * var(--u)); }
   .row { grid-template-columns: 1fr auto auto; column-gap: calc(12 * var(--u)); height: calc(76 * var(--u)); padding: 0 calc(6 * var(--u)); }
-  .kind { display: none; }
+  .kind, .number { display: none; }
+  .play { gap: calc(12 * var(--u)); }
+  .play svg { width: calc(12 * var(--u)); height: calc(15 * var(--u)); }
   .name { font-size: calc(32 * var(--u)); }
   .time, .link { font-size: calc(14 * var(--u)); }
   .link { padding: calc(14 * var(--u)) calc(13 * var(--u)); }

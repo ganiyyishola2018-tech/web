@@ -2,8 +2,8 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { prefersCalm } from '../lib/motion'
 import s from './HeroRipple.module.css'
 
-const DROPS = 20 // how many ripples can be alive at once
-const LIFE = 1.7 // seconds a ripple lasts
+const DROPS = 28 // how many ripples can be alive at once
+const LIFE = 1.8 // seconds a ripple lasts
 const SPACING = 0.035 // pointer travel (share of the height) between two ripples
 
 const VERT = `attribute vec2 p; varying vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`
@@ -16,14 +16,14 @@ void main(){
     vec2 d = (v - drops[i].xy)*a; float r = length(d), fade = pow(1. - t/${LIFE.toFixed(1)}, 2.);
     float front = r - t*.34;
     push += (d/max(r,.001)) * sin(front*62.) * exp(-front*front*150.) * fade * drops[i].w;
-    glow += exp(-r*r*34.) * fade * .15 * drops[i].w;
+    glow += exp(-r*r*55.) * fade * .55 * drops[i].w;
   }
-  push = push/a * .012;
+  push = push/a * .02;
   vec2 scale = res.x/res.y > img.x/img.y ? vec2(1.,(img.x/img.y)/(res.x/res.y)) : vec2((res.x/res.y)/(img.x/img.y),1.);
   vec2 uv = (v-.5)*scale+.5, sp = push*scale;
-  vec3 c = vec3(texture2D(tex, uv-sp*1.5).r, texture2D(tex, uv-sp).g, texture2D(tex, uv-sp*.5).b);
+  vec3 c = vec3(texture2D(tex, uv-sp*1.6).r, texture2D(tex, uv-sp).g, texture2D(tex, uv-sp*.4).b);
   float lum = dot(c, vec3(.3,.6,.1));
-  c += vec3(.05,.95,.32) * glow * (.35 + lum*1.6) + vec3(.5,1.,.65)*length(push)*9.;
+  c += vec3(.12,1.,.4) * (1. - exp(-glow)) * (.8 + lum) + vec3(.5,1.,.65)*length(push)*9.;
   gl_FragColor = vec4(c,1.);
 }`
 

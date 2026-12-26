@@ -4,12 +4,11 @@ import s from './Featured.module.css'
 
 const PITCH = 14 // u between bars
 const BAR = 5 // u
-const REST = 5 // u, height of a resting bar
+const REST = 5 // u, shortest bar while the row is pulsing
 const PEAK = 300 // u, tallest bar
-const GAP = [0.383, 0.239] // half the cover's width as a share of the height (desktop, phone): no bars behind it
 const RISE = 0.07 // how fast the row wakes up and settles, per frame
 
-/** A row of white bars across the screen. It rests as dots and pulses while a case study plays. */
+/** A row of white bars across the screen. It pulses behind the cover while a case study plays and fades out with it. */
 export function Wave({ on }: { on: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const power = useRef(0)
@@ -23,12 +22,11 @@ export function Wave({ on }: { on: boolean }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
       ctx.fillStyle = '#fff'
+      ctx.globalAlpha = Math.min(1, power.current * 2)
       const t = prefersCalm() ? 0 : performance.now() / 1000
       power.current += ((on ? 1 : 0) - power.current) * RISE
       const n = Math.ceil(w / 2 / (PITCH * u))
-      const gap = h * GAP[window.innerWidth < 1024 ? 1 : 0]
       for (let i = -n; i <= n; i++) {
-        if (Math.abs(i * PITCH * u) < gap) continue
         const a = Math.sin(i * 0.31 + t * 3.1) * Math.sin(i * 0.13 - t * 1.7), b = Math.sin(i * 0.83 + t * 6.3) * 0.35
         const beat = 0.65 + 0.35 * Math.sin(t * 5.2 - Math.abs(i) * 0.12)
         const bar = (REST + PEAK * power.current * Math.min(1, Math.abs(a + b)) * beat) * u

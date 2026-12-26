@@ -1,7 +1,7 @@
 .section { position: relative; height: calc(900 * var(--u)); isolation: isolate; background: var(--black); }
 .label { position: absolute; left: var(--edge); top: calc(48 * var(--u)); }
 .block { position: absolute; left: var(--edge); right: var(--edge); top: calc(130 * var(--u)); }
-.text { font-size: calc(108 * var(--u)); font-weight: 500; letter-spacing: -0.04em; display: flex; flex-direction: column; gap: calc(100 * var(--u) - 0.729em); }
+.text { font-size: calc(96 * var(--u)); font-weight: 500; letter-spacing: -0.04em; display: flex; flex-direction: column; gap: calc(88 * var(--u) - 0.729em); }
 .clip { display: block; overflow: hidden; padding: 0.12em 0 0.26em; margin: -0.12em 0 -0.26em; }
 .line { white-space: nowrap; transform: translateY(125%); transition: transform 1.1s var(--ease-out); }
 .text[data-seen='true'] .line { transform: none; }
@@ -18,7 +18,7 @@
   .section { height: auto; padding: calc(72 * var(--u)) var(--edge); }
   .label, .block, .note, .disciplines { position: static; }
   .block { margin-top: calc(36 * var(--u)); }
-  .text { display: block; font-size: calc(42 * var(--u)); line-height: calc(42 * var(--u)); }
+  .text { display: block; font-size: calc(40 * var(--u)); line-height: calc(38 * var(--u)); }
   .clip { display: inline; padding: 0; margin: 0; }
   .line { display: inline; white-space: normal; line-height: inherit; margin: 0; }
   .text { opacity: 0; transform: translateY(calc(30 * var(--u))); transition: opacity 0.8s, transform 1s var(--ease-out); }

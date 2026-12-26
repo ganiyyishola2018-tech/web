@@ -13,7 +13,7 @@
 .row > a { justify-self: end; }
 .name { font-size: calc(44 * var(--u)); font-weight: 500; letter-spacing: -0.045em; transition: color 0.25s; }
 @media (hover: hover) { .row:hover .name { color: var(--accent-soft); } }
-.photo { position: absolute; z-index: 3; left: 0; top: 0; width: calc(435 * var(--u)); aspect-ratio: 1.45; overflow: hidden; pointer-events: none; opacity: 0; transform: translate3d(var(--fx, 0), var(--fy, 0), 0) translate(-50%, -112%); transition: opacity 0.25s; }
+.photo { position: absolute; z-index: 3; left: 0; top: 0; width: calc(360 * var(--u)); height: calc(360 * var(--u)); overflow: hidden; pointer-events: none; opacity: 0; transform: translate3d(var(--fx, 0), var(--fy, 0), 0) translate(-50%, -112%); transition: opacity 0.25s; }
 .photo[data-show='true'] { opacity: 1; }
 .photo img { width: 100%; height: 100%; object-fit: cover; animation: sharpen 0.5s var(--ease-out); }
 @keyframes sharpen { from { filter: blur(8px); scale: 1.06; } }

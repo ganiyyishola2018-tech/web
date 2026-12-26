@@ -106,10 +106,10 @@ export const contact = {
   intro: "Tell me what you're making, who it's for and when you need it. I'll reply with next steps.",
   status: 'Open to work',
   services: [
-    { name: 'Brand identity', subject: 'brand identity', text: 'Logo, color, type and usage rules, as a small system you can apply on your own.', image: img('techmold-1') },
-    { name: 'Website design', subject: 'website design', text: 'Responsive sites for founders and small teams, ready for developers.', image: img('ola-0') },
-    { name: 'Mobile app UI/UX', subject: 'mobile app', text: 'User flows, wireframes and interfaces for apps that explain themselves.', image: img('finova-0') },
-    { name: 'Logo design', subject: 'logo design', text: 'One clear mark, with light and dark versions.', image: img('barbers-0') },
+    { name: 'Brand identity', subject: 'brand identity', text: 'Logo, color, type and usage rules, as a small system you can apply on your own.', image: img('service-techmold') },
+    { name: 'Website design', subject: 'website design', text: 'Responsive sites for founders and small teams, ready for developers.', image: img('service-ola') },
+    { name: 'Mobile app UI/UX', subject: 'mobile app', text: 'User flows, wireframes and interfaces for apps that explain themselves.', image: img('service-finova') },
+    { name: 'Logo design', subject: 'logo design', text: 'One clear mark, with light and dark versions.', image: img('service-barbers') },
   ],
   footer: '© 2026 Tech Mold. Simplifying tech.',
 }

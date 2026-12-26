@@ -24,7 +24,7 @@ export function Nav({ open, toggle }: { open: boolean; toggle: () => void }) {
       <Clock />
       <button type="button" className={s.menu} aria-expanded={open} aria-controls="menu" onClick={toggle}>
         <span className={s.icon} aria-hidden="true">{BARS.map((h, i) => <i key={i} style={{ '--h': open ? 4 : h } as React.CSSProperties} />)}</span>
-        <span className="trim">{open ? 'Close' : 'Menu'}</span>
+        <span className="trim">Menu</span>
       </button>
       <a className="pill" href="#contact"><span className="trim">Start a project</span></a>
     </nav>

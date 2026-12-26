@@ -11,6 +11,7 @@
   --grey: #949494;
   --pill-text: #a9a9a9;
   --muted: rgba(255, 255, 255, 0.6);
+  --cursor-fill: rgba(255, 255, 255, 0.5);
   --rule: rgba(229, 231, 235, 0.28);
   --dusk: linear-gradient(180deg, #000 0%, #0a5c2b 62%, #118039 100%);
 

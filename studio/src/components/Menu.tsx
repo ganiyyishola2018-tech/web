@@ -11,11 +11,8 @@ export function Menu({ open, close }: { open: boolean; close: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, close])
   return (
-    <>
-      <div className={s.scrim} data-open={open} onClick={close} />
-      <div id="menu" className={s.panel} data-open={open} aria-hidden={!open} inert={!open}>
-        {menu.map((m) => <a key={m.href} href={m.href} onClick={close}><Letters text={m.label} /></a>)}
-      </div>
-    </>
+    <div id="menu" className={s.panel} data-open={open} aria-hidden={!open} inert={!open}>
+      {menu.map((m) => <a key={m.href} href={m.href} onClick={close}><Letters text={m.label} /></a>)}
+    </div>
   )
 }

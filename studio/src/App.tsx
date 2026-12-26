@@ -6,6 +6,7 @@ import { Statement } from './components/Statement'
 import { Featured } from './components/Featured'
 import { Work } from './components/Work'
 import { Contact } from './components/Contact'
+import { Cursor } from './components/Cursor'
 
 const MAX_WAIT_MS = 2500 // show the page anyway if the photo or fonts are slow
 
@@ -31,6 +32,7 @@ export default function App() {
       <Featured playing={playing} toggle={toggle} />
       <Work playing={playing} toggle={toggle} />
       <Contact />
+      <Cursor />
     </main>
   )
 }

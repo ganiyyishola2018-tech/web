@@ -4,6 +4,7 @@ import { canHover, prefersCalm } from '../lib/motion'
 import { useScene, type Playing } from '../lib/usePlayer'
 import { useFollow } from '../lib/useFollow'
 import { useInView } from '../lib/useInView'
+import { PlayIcon } from './PlayIcon'
 import { Wave } from './Wave'
 import s from './Featured.module.css'
 
@@ -34,13 +35,16 @@ export function Featured({ playing, toggle }: { playing: Playing | null; toggle:
           {c.title.map((l) => <span key={l} className={s.clip} aria-hidden="true"><span className="trim-display">{l}</span></span>)}
         </h2>
         <div className={s.stage}>
-          <button ref={area} type="button" className={s.cover} aria-pressed={on} aria-label={`${on ? c.stop : c.play}: KOVA`}
+          <button ref={area} type="button" className={s.cover} data-own-cursor aria-pressed={on} aria-label={`${on ? c.stop : c.play}: KOVA`}
             onClick={() => toggle(c.id)} onPointerMove={tilt} onPointerLeave={level}>
             <span ref={cover} className={s.tilt}>
               {c.scenes.map((src, i) => <img key={src} src={src} alt="" loading="lazy" data-show={i === scene} />)}
             </span>
-            <span ref={target} className={s.cursor}><span>{on ? c.stop : c.play}</span></span>
           </button>
+        </div>
+        {/* outside the blended stage, so the wave cannot cut through the label */}
+        <div className={s.overlay} aria-hidden="true">
+          <span ref={target} className={s.cursor}><span>{!on && <PlayIcon />}{on ? c.stop : c.play}</span></span>
         </div>
         <ol className={s.captions} aria-label="Scenes">
           {c.captions.map((t, i) => <li key={t} data-now={on && i === scene}><span className="trim">{t}</span></li>)}

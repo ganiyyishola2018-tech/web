@@ -6,8 +6,8 @@ import { Nav } from './Nav'
 import { Menu } from './Menu'
 import s from './Hero.module.css'
 
-const SCROLL_SCALE = 0.14 // extra zoom of the picture by the time the hero has scrolled away
-const SCROLL_LIFT = 0.18 // share of the scroll the picture lags behind
+const SCROLL_SCALE = 0.16 // extra zoom of the picture by the time the hero has scrolled away
+const SCROLL_LIFT = 0.07 // how far it rises over the same scroll, as a share of its height
 const LETTER_STAGGER = 75 // ms
 
 export function Hero({ ready }: { ready: boolean }) {
@@ -22,7 +22,7 @@ export function Hero({ ready }: { ready: boolean }) {
     const paint = () => {
       raf = 0
       const y = Math.min(window.scrollY, window.innerHeight)
-      if (media.current) media.current.style.transform = `translate3d(0,${y * SCROLL_LIFT}px,0) scale(${1 + (y / window.innerHeight) * SCROLL_SCALE})`
+      if (media.current) media.current.style.transform = `translate3d(0,${-y * SCROLL_LIFT}px,0) scale(${1 + (y / window.innerHeight) * SCROLL_SCALE})`
     }
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(paint) }
     window.addEventListener('scroll', onScroll, { passive: true })
