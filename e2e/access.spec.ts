@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, person, sql, staff, totp } from "./helpers";
+import { codeFor, PASSWORD, person, sql, staff, totp } from "./helpers";
 test("signed-out visitors and ordinary users cannot reach private areas", async ({ page, browser }) => {
   for (const u of ["/home", "/assets"]) { await page.goto(u); await expect(page).toHaveURL(/\/signin\?next=/); }
   for (const u of ["/admin", "/admin/users"]) { await page.goto(u); await expect(page).toHaveURL(/\/admin\/signin\?next=/); }
@@ -28,7 +28,8 @@ test("the app never mentions the console, even to staff, and staff have their ow
   const enter = async (email: string) => { await page.getByLabel("Email").fill(email); await page.getByLabel("Password", { exact: true }).fill(PASSWORD); await page.getByRole("button", { name: "Sign in" }).click(); };
   await page.goto("/admin/audit"); await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible(); await expect(page.getByRole("link", { name: /account|sign up/i })).toHaveCount(0);
   await enter(u.email); await expect(page.getByText("That email and password do not match.")).toBeVisible(); expect((await page.request.get("/api/v1/me")).status()).toBe(401);
-  await enter(s.email); await expect(page).toHaveURL(/\/admin\/check/); await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await enter(s.email); await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible(); await expect(page.locator("html")).toHaveAttribute("data-theme", "console");
+  await page.getByLabel("Verification code").fill(await codeFor(page, s.email)); await page.getByRole("button", { name: "Continue" }).click(); await expect(page).toHaveURL(/\/admin\/check/); await expect(page.getByLabel("6-digit code")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click(); await expect(page).toHaveURL(/\/admin\/signin/);
 });
 test("the console fits phones and wide screens", async ({ browser }) => {

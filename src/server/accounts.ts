@@ -5,26 +5,29 @@ import { db, tx, type Db } from "./db";
 import { AppError, bad, conflict } from "./errors";
 import { notify, sendMail, sendSms } from "./notify";
 import { limit } from "./ratelimit";
-import { createSession, type User } from "./session";
+import { createSession, DEVICE_DAYS, type User } from "./session";
 import { deleteFile } from "./storage";
 
-type Meta = { ip: string; userAgent: string | null };
+/** `device` is the token this browser was given when it was last proved, if it still has one. */
+type Meta = { ip: string; userAgent: string | null; device?: string | null };
+type Purpose = "verify_email" | "verify_phone" | "sign_in";
+export type SignedIn = { token: string; device: string };
 const wrongCode = () => bad("That code is not right or has expired. Check it, or ask for a new one.", "bad_code");
 
-async function issueCode(t: Db, userId: string, purpose: "verify_email" | "verify_phone", payload?: string) {
+async function issueCode(t: Db, userId: string, purpose: Purpose, payload?: string, challenge?: string) {
   const code = newOtp();
-  await t.one(`update auth_tokens set used_at = now() where user_id = $1 and purpose = $2 and used_at is null`, [userId, purpose]);
-  await t.one(`insert into auth_tokens (user_id, purpose, token_hash, payload_enc, expires_at) values ($1,$2,$3,$4, now() + interval '15 minutes')`,
-    [userId, purpose, sha256(`${userId}:${code}`), payload ? encrypt(payload, "auth_token") : null]);
+  await t.one(`update auth_tokens set used_at = now() where user_id = $1 and purpose = $2 and used_at is null and challenge_hash is not distinct from $3`, [userId, purpose, challenge ? sha256(challenge) : null]);
+  await t.one(`insert into auth_tokens (user_id, purpose, token_hash, payload_enc, challenge_hash, expires_at) values ($1,$2,$3,$4,$5, now() + interval '15 minutes')`,
+    [userId, purpose, sha256(`${userId}:${code}`), payload ? encrypt(payload, "auth_token") : null, challenge ? sha256(challenge) : null]);
   return code;
 }
 
 /** Checks a short code. Wrong guesses are counted outside the caller's transaction so they always stick. */
-async function takeCode(userId: string, purpose: "verify_email" | "verify_phone", code: string) {
+async function takeCode(userId: string, purpose: Purpose, code: string, challenge?: string) {
   const row = await db.one(
     `update auth_tokens set attempts = attempts + 1
-     where id = (select id from auth_tokens where user_id = $1 and purpose = $2 and used_at is null and expires_at > now() order by created_at desc limit 1)
-       and attempts < 5 returning id, token_hash, payload_enc`, [userId, purpose]);
+     where id = (select id from auth_tokens where user_id = $1 and purpose = $2 and used_at is null and expires_at > now() and challenge_hash is not distinct from $3 order by created_at desc limit 1)
+       and attempts < 5 returning id, token_hash, payload_enc`, [userId, purpose, challenge ? sha256(challenge) : null]);
   if (!row || !row.token_hash.equals(sha256(`${userId}:${code}`))) throw wrongCode();
   const used = await db.one(`update auth_tokens set used_at = now() where id = $1 and used_at is null returning id`, [row.id]);
   if (!used) throw wrongCode();
@@ -35,6 +38,18 @@ const mailCode = async (t: Db, id: string, email: string) => sendMail(t, id, {
   to: email, subject: "Your IDENTRA verification code",
   text: `Enter this code to confirm your email address:\n\n${await issueCode(t, id, "verify_email")}\n\nIt expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
 });
+
+/** Remembers this browser for this person. One browser keeps one token, even when several people sign in on it. */
+async function trustDevice(t: Db, userId: string, m: Meta) {
+  const device = m.device && /^[\w-]{43}$/.test(m.device) ? m.device : newToken();
+  const r = await t.one(`insert into known_devices (user_id, token_hash, expires_at) values ($1,$2, now() + interval '${DEVICE_DAYS} days')
+      on conflict (user_id, token_hash) do update set last_used_at = now(), expires_at = excluded.expires_at returning id`, [userId, sha256(device)]);
+  return { id: r!.id as string, device };
+}
+async function enter(t: Db, userId: string, m: Meta): Promise<SignedIn> {
+  const d = await trustDevice(t, userId, m);
+  return { token: await createSession(t, userId, m, d.id), device: d.device };
+}
 
 /** Always answers the same way, so the form cannot be used to find out who has an account. */
 export async function signUp(i: { email: string; password: string; fullName: string }, m: Meta) {
@@ -69,26 +84,26 @@ export async function resendCode(email: string, m: Meta) {
   });
 }
 
-export async function verifyEmail(email: string, code: string, m: Meta) {
+export async function verifyEmail(email: string, code: string, m: Meta): Promise<SignedIn> {
   await limit("verify-email", `${m.ip}`, 40, 3600);
   const u = await db.one(`select id from users where email = $1 and email_verified_at is null and status = 'active'`, [email]);
   if (!u) throw wrongCode();
   await takeCode(u.id, "verify_email", code);
   return tx(async (t) => {
     await t.one(`update users set email_verified_at = now() where id = $1`, [u.id]);
-    const token = await createSession(t, u.id, m);
+    const entered = await enter(t, u.id, m);
     await notify(t, u.id, { kind: "account", title: "Welcome to IDENTRA", body: "Register your first device to give it a digital identity.", href: "/register" });
     await audit(t, { id: u.id, kind: "user" }, "account.email_verified", ["user", u.id]);
     if (email === env.firstAdminEmail && !(await t.one(`select 1 from admin_users limit 1`))) {
       await t.one(`insert into admin_users (user_id, role) values ($1, 'super_admin')`, [u.id]);
       await audit(t, { id: null, kind: "system" }, "staff.granted_at_setup", ["user", u.id], { role: "super_admin" });
     }
-    return token;
+    return entered;
   });
 }
 
 const DUMMY = hashPassword("a password nobody has");
-export async function signIn(email: string, password: string, m: Meta, staffOnly = false): Promise<{ token: string } | { needsVerification: true }> {
+export async function signIn(email: string, password: string, m: Meta, staffOnly = false): Promise<SignedIn | { needsVerification: true } | { needsCode: true; challenge: string }> {
   await limit("signin-ip", m.ip, 30, 900);
   await limit("signin-email", email, 10, 900);
   const u = await db.one(`select id, password_hash, email_verified_at, status, suspended_reason from users where email = $1`, [email]);
@@ -102,13 +117,52 @@ export async function signIn(email: string, password: string, m: Meta, staffOnly
     await tx((t) => mailCode(t, u.id, email));
     return { needsVerification: true };
   }
+  // Both doors ask, the staff one too: either opens the same kind of session, so an unguarded one would be a way round.
+  const known = m.device && await db.one(`select 1 from known_devices where user_id = $1 and token_hash = $2 and expires_at > now()`, [u.id, sha256(m.device)]);
+  if (!known) {
+    const challenge = newToken();
+    await mailSignInCode(u.id, email, challenge);
+    return { needsCode: true, challenge };
+  }
   return tx(async (t) => {
-    const known = await t.one(`select 1 from sessions where user_id = $1 and user_agent is not distinct from $2 limit 1`, [u.id, m.userAgent?.slice(0, 300) ?? null]);
-    const any = await t.one(`select 1 from sessions where user_id = $1 limit 1`, [u.id]);
-    const token = await createSession(t, u.id, m);
-    if (any && !known) await notify(t, u.id, { kind: "security", title: "New sign-in to your account", body: "Your account was opened on a browser or device we have not seen before. If this was not you, change your password.", href: "/profile/security", email: true });
+    const entered = await enter(t, u.id, m);
     await audit(t, { id: u.id, kind: "user" }, "account.signed_in", ["user", u.id]);
-    return { token };
+    return entered;
+  });
+}
+
+async function mailSignInCode(userId: string, email: string, challenge: string) {
+  await limit("signin-code", userId, 6, 3600);
+  await tx(async (t) => sendMail(t, userId, {
+    to: email, subject: "Your IDENTRA sign-in code",
+    text: `Your password was just used on a phone or browser we have not seen before. If that was you, enter this code there:\n\n${await issueCode(t, userId, "sign_in", undefined, challenge)}\n\nIt expires in 15 minutes. Never share it. IDENTRA will not ask you for it by phone or message.\n\nIf it was not you, someone else knows your password. Reset it now from the sign-in page.`,
+  }));
+}
+const pending = (challenge: string | null) => challenge ? db.one<{ id: string; email: string }>(
+  `select u.id, u.email from auth_tokens a join users u on u.id = a.user_id
+   where a.challenge_hash = $1 and a.purpose = 'sign_in' and a.used_at is null and a.expires_at > now() and u.status = 'active' limit 1`, [sha256(challenge)]) : null;
+const lapsed = () => bad("This sign-in has expired. Enter your email and password again.", "sign_in_expired");
+
+/** Who is part-way through signing in on this browser. */
+export const pendingSignIn = async (challenge: string | null) => (await pending(challenge))?.email ?? null;
+export async function resendSignInCode(challenge: string | null) {
+  const p = await pending(challenge);
+  if (!p) throw lapsed();
+  await mailSignInCode(p.id, p.email, challenge!);
+}
+/** No limit by address here: the challenge cannot be guessed, and the limits below are per person. */
+export async function finishSignIn(challenge: string | null, code: string, m: Meta): Promise<SignedIn> {
+  const p = await pending(challenge);
+  if (!p) throw lapsed();
+  // Each code allows five guesses. These limits hold across codes, for someone who has the password and keeps asking for more.
+  await limit("signin-check", p.id, 12, 3600);
+  await limit("signin-check", p.id, 40, 86_400);
+  await takeCode(p.id, "sign_in", code, challenge!);
+  return tx(async (t) => {
+    const entered = await enter(t, p.id, m);
+    await notify(t, p.id, { kind: "security", title: "New phone or browser signed in", body: "It was confirmed with a code sent to your email. If this was not you, change your password and your email password.", href: "/profile/security" });
+    await audit(t, { id: p.id, kind: "user" }, "account.signed_in", ["user", p.id], { newDevice: true });
+    return entered;
   });
 }
 
@@ -127,15 +181,17 @@ export async function forgotPassword(email: string, m: Meta) {
 export async function resetPassword(token: string, password: string, m: Meta) {
   await limit("reset-ip", m.ip, 20, 3600);
   const hash = await hashPassword(password);
-  await tx(async (t) => {
+  return tx(async (t) => {
     const r = await t.one(`update auth_tokens set used_at = now() where purpose = 'reset_password' and token_hash = $1 and used_at is null and expires_at > now() returning user_id`, [sha256(token)]);
     if (!r) throw bad("This link has expired or was already used. Ask for a new one.", "bad_token");
     // Following the link proves control of the inbox.
     await t.one(`update users set password_hash = $2, email_verified_at = coalesce(email_verified_at, now()) where id = $1`, [r.user_id, hash]);
     await t.one(`update auth_tokens set used_at = now() where user_id = $1 and used_at is null`, [r.user_id]);
     await t.one(`delete from sessions where user_id = $1`, [r.user_id]);
+    await t.one(`delete from known_devices where user_id = $1`, [r.user_id]);
     await notify(t, r.user_id, { kind: "security", title: "Your password was changed", body: "Everyone was signed out. If this was not you, reset your password again straight away.", href: "/profile/security", email: true });
     await audit(t, { id: r.user_id, kind: "user" }, "account.password_reset", ["user", r.user_id]);
+    return (await trustDevice(t, r.user_id, m)).device; // the link came by email, so this browser needs no code as well
   });
 }
 
@@ -151,7 +207,8 @@ export async function changePassword(u: User, current: string, next: string) {
   const hash = await hashPassword(next);
   await tx(async (t) => {
     await t.one(`update users set password_hash = $2 where id = $1`, [u.id, hash]);
-    await t.one(`delete from sessions where user_id = $1 and id <> $2`, [u.id, u.sessionId]);
+    await forgetOthers(t, u);
+    await t.one(`update auth_tokens set used_at = now() where user_id = $1 and used_at is null`, [u.id]); // including sign-ins that got past the old password
     await notify(t, u.id, { kind: "security", title: "Your password was changed", body: "Your other devices were signed out.", href: "/profile/security", email: true });
     await audit(t, { id: u.id, kind: "user" }, "account.password_changed", ["user", u.id]);
   });
@@ -182,8 +239,17 @@ export async function verifyPhone(u: User, code: string) {
 
 export const listSessions = (u: User) => db.many(
   `select id, user_agent, created_at, last_seen_at, id = $2 as current from sessions where user_id = $1 and expires_at > now() order by last_seen_at desc`, [u.id, u.sessionId]);
-export const revokeSession = (u: User, id: string) => db.one(`delete from sessions where id = $1 and user_id = $2`, [id, u.id]);
-export const revokeOthers = (u: User) => db.one(`delete from sessions where user_id = $1 and id <> $2`, [u.id, u.sessionId]);
+const MINE = `(select device_id from sessions where id = $2)`;
+/** Signing another place out also forgets it, so it needs a code to come back. The browser in use stays known. */
+export const revokeSession = (u: User, id: string) => tx(async (t) => {
+  await t.one(`delete from known_devices where user_id = $1 and id = (select device_id from sessions where id = $3 and user_id = $1) and id is distinct from ${MINE}`, [u.id, u.sessionId, id]);
+  await t.one(`delete from sessions where id = $1 and user_id = $2`, [id, u.id]);
+});
+async function forgetOthers(t: Db, u: User) {
+  await t.one(`delete from known_devices where user_id = $1 and id is distinct from ${MINE}`, [u.id, u.sessionId]);
+  await t.one(`delete from sessions where user_id = $1 and id <> $2`, [u.id, u.sessionId]);
+}
+export const revokeOthers = (u: User) => tx((t) => forgetOthers(t, u));
 
 export async function requestDeletion(u: User, password: string) {
   await confirmPassword(u, password);
@@ -217,7 +283,7 @@ export async function completeDeletion(staff: User, userId: string) {
     for (const table of ["ownership_evidence", "report_evidence", "dispute_evidence"])
       await t.one(`delete from ${table} where file_id in (select id from files where uploader_id = $1)`, [userId]);
     const files = await t.many<{ storage_key: string }>(`delete from files where uploader_id = $1 returning storage_key`, [userId]);
-    for (const table of ["sessions", "auth_tokens", "registration_drafts", "notifications", "push_subscriptions", "outbox"])
+    for (const table of ["sessions", "known_devices", "auth_tokens", "registration_drafts", "notifications", "push_subscriptions", "outbox"])
       await t.one(`delete from ${table} where user_id = $1`, [userId]);
     await t.one(`update messages set body = '[removed]' where sender_id = $1`, [userId]);
     await t.one(`update user_profiles set full_name = 'Deleted user', country = null where user_id = $1`, [userId]);

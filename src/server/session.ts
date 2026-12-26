@@ -7,7 +7,8 @@ import { keyedHash, newToken, sha256 } from "@/lib/crypto";
 import { db, type Db } from "./db";
 import { can, type Permission, type StaffRole } from "./permissions";
 
-const cookieName = () => env.appUrl.startsWith("https://") ? "__Host-identra" : "identra";
+const secure = () => env.appUrl.startsWith("https://");
+const cookieName = (part = "") => `${secure() ? "__Host-" : ""}identra${part}`;
 const DAYS = 30;
 const STAFF_MFA_HOURS = 12;
 
@@ -17,21 +18,25 @@ export type User = {
   sessionId: string; staff: { role: StaffRole; mfaReady: boolean; mfaEnrolled: boolean } | null; isDealer: boolean;
 };
 
-export async function createSession(t: Db, userId: string, meta: { userAgent?: string | null; ip?: string }) {
+export async function createSession(t: Db, userId: string, meta: { userAgent?: string | null; ip?: string }, deviceId: string | null = null) {
   const token = newToken();
-  await t.one(`insert into sessions (user_id, token_hash, user_agent, ip_hash, expires_at) values ($1,$2,$3,$4, now() + interval '${DAYS} days')`,
-    [userId, sha256(token), meta.userAgent?.slice(0, 300) ?? null, meta.ip ? keyedHash(meta.ip).toString("base64url").slice(0, 16) : null]);
+  await t.one(`insert into sessions (user_id, token_hash, user_agent, ip_hash, device_id, expires_at) values ($1,$2,$3,$4,$5, now() + interval '${DAYS} days')`,
+    [userId, sha256(token), meta.userAgent?.slice(0, 300) ?? null, meta.ip ? keyedHash(meta.ip).toString("base64url").slice(0, 16) : null, deviceId]);
   return token;
 }
 
-export async function setSessionCookie(token: string) {
-  (await cookies()).set(cookieName(), token, {
-    httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), path: "/", maxAge: DAYS * 86_400,
-  });
-}
-export const clearSessionCookie = async () => {
-  (await cookies()).set(cookieName(), "", { httpOnly: true, sameSite: "lax", secure: env.appUrl.startsWith("https://"), path: "/", maxAge: 0 });
-};
+const put = async (part: string, value: string, maxAge: number) => { (await cookies()).set(cookieName(part), value, { httpOnly: true, sameSite: "lax", secure: secure(), path: "/", maxAge }); };
+export const setSessionCookie = (token: string) => put("", token, DAYS * 86_400);
+export const clearSessionCookie = () => put("", "", 0);
+
+/** How long a phone or browser is remembered after its last sign-in. Signing out does not forget it. */
+export const DEVICE_DAYS = 180;
+export const deviceCookie = async () => (await cookies()).get(cookieName("-device"))?.value ?? null;
+export const setDeviceCookie = (token: string) => put("-device", token, DEVICE_DAYS * 86_400);
+/** Between the right password and the emailed code. */
+export const pendingCookie = async () => (await cookies()).get(cookieName("-pending"))?.value ?? null;
+export const setPendingCookie = (challenge: string) => put("-pending", challenge, 900);
+export const clearPendingCookie = () => put("-pending", "", 0);
 
 export async function userFromToken(token: string): Promise<User | null> {
   const r = await db.one(

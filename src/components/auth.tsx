@@ -23,7 +23,7 @@ export function SignUp({ next }: { next: string }) {
 export function SignIn({ next }: { next: string }) {
   const { busy, error, run, fieldError } = useAction();
   return (<><Head title="Sign in" />
-    <form method="post" className="grid gap-4" onSubmit={(e) => { const d = data(e); void run(() => api("POST", "auth/signin", d), (r) => go(r?.needsVerification ? codePage(d.email, next) : next)); }}>
+    <form method="post" className="grid gap-4" onSubmit={(e) => { const d = data(e); void run(() => api("POST", "auth/signin", d), (r) => go(r?.needsVerification ? codePage(d.email, next) : r?.needsCode ? `/signin?code=1&next=${encodeURIComponent(next)}` : next)); }}>
       <Input label="Email" name="email" type="email" autoComplete="email" inputMode="email" required error={fieldError("email")} />
       <Password name="password" autoComplete="current-password" required error={fieldError("password")} />
       <Link href="/forgot" className="link -mt-1 justify-self-start py-1 text-sm">Forgot your password?</Link>
@@ -31,17 +31,28 @@ export function SignIn({ next }: { next: string }) {
     </form>
     <p className="mt-6 text-center text-muted">New to IDENTRA? <Link href={`/signup?next=${encodeURIComponent(next)}`} className="link">Create an account</Link></p></>);
 }
-export function VerifyEmail({ email, next, devInbox }: { email: string; next: string; devInbox: boolean }) {
+/** The six boxes, sending again, and what to do when it has taken too long. */
+export function CodeForm({ path, body, resend, resendBody = {}, resent, submit, next, restart, devInbox }: { path: string; body?: object; resend: string; resendBody?: object; resent: string; submit: string; next: string; restart: string; devInbox: boolean }) {
   const { busy, error, run, fieldError } = useAction(), again = useAction(), toast = useToast(), [wait, setWait] = useState(30);
   useEffect(() => { if (!wait) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t); }, [wait]);
-  return (<><Head title="Check your email">We sent a 6-digit code to <strong className="break-all text-ink">{email}</strong>.</Head>
-    <form method="post" className="grid gap-4" onSubmit={(e) => { const d = data(e); void run(() => api("POST", "auth/verify-email", { email, code: d.code }), () => go(next)); }}>
+  const problem = error ?? again.error;
+  return (<>
+    <form method="post" className="grid gap-4" onSubmit={(e) => { const d = data(e); void run(() => api("POST", path, { ...body, code: d.code }), () => go(next)); }}>
       <CodeInput label="Verification code" name="code" error={fieldError("code")} />
-      <FormError error={error ?? again.error} /><Button type="submit" busy={busy}>Confirm email</Button>
-      <Button variant="ghost" disabled={wait > 0} busy={again.busy} onClick={() => again.run(() => api("POST", "auth/resend", { email }), () => { toast("If the address is waiting to be confirmed, a new code is on its way"); setWait(60); })}>{wait ? `Send a new code in ${wait}s` : "Send a new code"}</Button>
+      <FormError error={problem} />{problem?.code === "sign_in_expired" ? <LinkButton href={restart}>Sign in again</LinkButton> : <><Button type="submit" busy={busy}>{submit}</Button>
+      <Button variant="ghost" disabled={wait > 0} busy={again.busy} onClick={() => again.run(() => api("POST", resend, resendBody), () => { toast(resent); setWait(60); })}>{wait ? `Send a new code in ${wait}s` : "Send a new code"}</Button></>}
     </form>
-    <p className="mt-4 text-center text-sm text-muted">Wrong address? <Link href="/signup" className="link">Start again</Link></p>
     {devInbox && <p className="mt-6 rounded-xl bg-amber-soft p-3 text-center text-sm text-amber-ink">Development: read messages in the <a href="/dev/inbox" target="_blank" className="font-semibold underline">local inbox</a></p>}</>);
+}
+export const VerifyEmail = ({ email, next, devInbox }: { email: string; next: string; devInbox: boolean }) => (<><Head title="Check your email">We sent a 6-digit code to <strong className="break-all text-ink">{email}</strong>.</Head>
+  <CodeForm path="auth/verify-email" body={{ email }} resend="auth/resend" resendBody={{ email }} resent="If the address is waiting to be confirmed, a new code is on its way" submit="Confirm email" next={next} restart="/signup" devInbox={devInbox} />
+  <p className="mt-4 text-center text-sm text-muted">Wrong address? <Link href="/signup" className="link">Start again</Link></p></>);
+/** Shown after the right password on a phone or browser that has not been used before. */
+export function SignInCode({ email, next, devInbox }: { email: string; next: string; devInbox: boolean }) {
+  const restart = `/signin?next=${encodeURIComponent(next)}`;
+  return (<><Head title="Check your email">This phone or browser is new to your account, so we sent a 6-digit code to <strong className="break-all text-ink">{email}</strong>. You only need to do this once here.</Head>
+    <CodeForm path="auth/signin-code" resend="auth/signin-resend" resent="A new code is on its way" submit="Sign in" next={next} restart={restart} devInbox={devInbox} />
+    <p className="mt-4 text-center text-sm text-muted">Not your account? <Link href={restart} className="link">Go back</Link></p></>);
 }
 export function Forgot() {
   const { busy, error, run, fieldError } = useAction(), [sent, setSent] = useState(false);

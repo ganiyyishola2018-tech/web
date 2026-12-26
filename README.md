@@ -40,7 +40,7 @@ Both suites wipe their own database and refuse any database without `test` or `e
 
 - Render's free database expires 30 days after it is created and is deleted 14 days later. Do not keep real users' records in it.
 - The site sleeps when nobody uses it, so the first visit after a break is slow.
-- Without your own domain, Resend delivers only to the address of your own Resend account. You can try everything yourself, but other people cannot confirm an account yet.
+- Without your own domain, Resend delivers only to the address of your own Resend account. You can try everything yourself, but other people cannot confirm an account or sign in on a new phone yet.
 - All visitors share one set of rate limits until `TRUSTED_PROXY_COUNT` is set.
 
 1. Create a [Resend](https://resend.com) account with the address you will use in IDENTRA, then create an API key with sending access.
@@ -71,7 +71,7 @@ Any host that runs Node or a container works, with any PostgreSQL 15+ (including
 
 | Feature | Needs | Without it |
 |---|---|---|
-| Email | `SMTP_URL` or `RESEND_API_KEY`, and `MAIL_FROM` | Nobody can confirm an account in production |
+| Email | `SMTP_URL` or `RESEND_API_KEY`, and `MAIL_FROM` | Nobody can confirm an account, or sign in on a new phone, in production |
 | Evidence storage | `STORAGE_DRIVER=s3`, `S3_*` (or `database` for a small pilot) | Files are kept on the server's own disk |
 | Push notifications | `VAPID_*` (from `keys:generate`) | The app says push is unavailable |
 | Phone verification | `TWILIO_*` | The app says it is unavailable |
@@ -107,6 +107,7 @@ Rules worth knowing before you change something:
 - **Evidence** is encrypted and opens only for its owner, or for a staff member who has claimed that case. Each opening is logged. Super admins are not exempt.
 - **A profile photo** opens only for the person who added it. Staff cannot see it. A new kind of attachment must be added to `UNUSED` in `files.ts`, or the 30-day clean-up deletes it.
 - **The audit log** is append-only, and each entry contains a hash of the one before it.
+- **Codes by email.** Signing up needs a 6-digit code, and so does signing in on a phone or browser the person has not used before. The server then remembers that browser for 180 days after its last sign-in, using a random token in a cookie that scripts cannot read; only its hash is stored. Changing or resetting the password, or signing a browser out from the security page, forgets it. A code works once, for 15 minutes, only in the browser that asked for it, and guesses are capped per person.
 - **Direct database access** through Supabase's public API is denied by row-level security. Everything goes through the server.
 
 ### Staff roles

@@ -13,7 +13,7 @@ import { env } from "@/lib/env";
 import { db } from "./db";
 import { bad } from "./errors";
 import type { Permission } from "./permissions";
-import { clearSessionCookie, setSessionCookie, type User } from "./session";
+import { clearPendingCookie, clearSessionCookie, deviceCookie, pendingCookie, setDeviceCookie, setPendingCookie, setSessionCookie, type User } from "./session";
 
 type Access = "public" | "user" | { staff: Permission } | "staff-mfa";
 type Ctx<B, U> = { user: U; body: B; p: Record<string, string>; ip: string; userAgent: string | null; query: URLSearchParams };
@@ -42,21 +42,33 @@ const files = z.array(z.uuid()).max(12, "Attach up to 12 files.");
 const evidence = z.array(z.object({ fileId: z.uuid(), kind: z.enum(["receipt", "invoice", "warranty", "other"]) })).max(10, "Attach up to 10 documents.");
 const note = z.string().trim().max(2000).default("");
 const meta = (c: { ip: string; userAgent: string | null }) => ({ ip: c.ip, userAgent: c.userAgent });
+const browser = async (c: { ip: string; userAgent: string | null }) => ({ ...meta(c), device: await deviceCookie() });
+async function letIn(r: acc.SignedIn) { await setSessionCookie(r.token); await setDeviceCookie(r.device); await clearPendingCookie(); }
 const staff = (p: Permission) => ({ staff: p });
 
 export const endpoints: Record<string, Endpoint> = {
   // accounts
   "POST auth/signup": open(z.object({ email, password, fullName: text(1, 120) }), async (c) => { await acc.signUp(c.body, meta(c)); }),
   "POST auth/resend": open(z.object({ email }), (c) => acc.resendCode(c.body.email, meta(c))),
-  "POST auth/verify-email": open(z.object({ email, code }), async (c) => { const token = await acc.verifyEmail(c.body.email, c.body.code, meta(c)); await setSessionCookie(token); }),
-  "POST auth/signin": open(z.object({ email, password: z.string().min(1, "Enter your password.").max(200), native: z.boolean().optional() }), async (c) => {
-    const r = await acc.signIn(c.body.email, c.body.password, meta(c));
-    if ("needsVerification" in r) return r;
-    if (c.body.native) return { token: r.token };
-    await setSessionCookie(r.token);
+  "POST auth/verify-email": open(z.object({ email, code }), async (c) => letIn(await acc.verifyEmail(c.body.email, c.body.code, await browser(c)))),
+  // Native clients keep the device token and the challenge themselves. Browsers get both as cookies that scripts cannot read.
+  "POST auth/signin": open(z.object({ email, password: z.string().min(1, "Enter your password.").max(200), native: z.boolean().optional(), device: z.string().max(100).optional() }), async (c) => {
+    const r = await acc.signIn(c.body.email, c.body.password, c.body.native ? { ...meta(c), device: c.body.device } : await browser(c));
+    if ("needsVerification" in r || c.body.native) return r;
+    if ("needsCode" in r) { await setPendingCookie(r.challenge); return { needsCode: true }; }
+    await letIn(r);
+  }),
+  "POST auth/signin-code": open(z.object({ code, native: z.boolean().optional(), challenge: z.string().max(100).optional(), device: z.string().max(100).optional() }), async (c) => {
+    if (c.body.native) return acc.finishSignIn(c.body.challenge ?? null, c.body.code, { ...meta(c), device: c.body.device });
+    await letIn(await acc.finishSignIn(await pendingCookie(), c.body.code, await browser(c)));
+  }),
+  "POST auth/signin-resend": open(z.object({ challenge: z.string().max(100).optional() }), async (c) => {
+    const waiting = await pendingCookie(), challenge = c.body.challenge ?? waiting;
+    await acc.resendSignInCode(challenge);
+    if (challenge && challenge === waiting) await setPendingCookie(challenge);
   }),
   "POST auth/forgot": open(z.object({ email }), (c) => acc.forgotPassword(c.body.email, meta(c))),
-  "POST auth/reset": open(z.object({ token: z.string().min(20).max(100), password }), (c) => acc.resetPassword(c.body.token, c.body.password, meta(c))),
+  "POST auth/reset": open(z.object({ token: z.string().min(20).max(100), password }), async (c) => { await setDeviceCookie(await acc.resetPassword(c.body.token, c.body.password, await browser(c))); }),
   "POST auth/signout": on("user", none, async (c) => { await acc.revokeSession(c.user, c.user.sessionId); await clearSessionCookie(); }),
 
   "GET me": read("user", async ({ user: u }) => ({ id: u.id, email: u.email, fullName: u.fullName, theme: u.theme, country: u.country, phoneVerified: u.phoneVerified, photoId: u.photoId })),
@@ -139,9 +151,10 @@ export const endpoints: Record<string, Endpoint> = {
 
   // staff
   "POST staff/signin": open(z.object({ email, password: z.string().min(1, "Enter your password.").max(200) }), async (c) => {
-    const r = await acc.signIn(c.body.email, c.body.password, meta(c), true);
+    const r = await acc.signIn(c.body.email, c.body.password, await browser(c), true);
     if ("needsVerification" in r) return r;
-    await setSessionCookie(r.token);
+    if ("needsCode" in r) { await setPendingCookie(r.challenge); return { needsCode: true }; }
+    await letIn(r);
   }),
   "POST staff/totp/start": on("staff-mfa", none, (c) => acc.startStaffTotp(c.user)),
   "POST staff/totp/check": on("staff-mfa", z.object({ code }), (c) => acc.checkStaffTotp(c.user, c.body.code)),

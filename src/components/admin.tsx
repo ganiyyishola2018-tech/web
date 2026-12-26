@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { CodeForm } from "./auth";
 import { ActionButton, api, Button, CopyButton, Dialog, FormError, Input, Password, Select, Textarea, useAction, useToast } from "./client";
 import { Icon } from "./icon";
 import { SignOut } from "./nav";
@@ -27,12 +28,15 @@ export function AdminNav({ groups, who, role }: { groups: NavGroup[]; who: strin
 export function StaffSignIn({ next }: { next: string }) {
   const { busy, error, run, fieldError: f } = useAction();
   return <><h1 className="mb-1 text-2xl font-bold">Staff sign in</h1><p className="mb-6 text-sm text-muted">Sign-ins and decisions made here are recorded.</p>
-    <form method="post" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.currentTarget)); void run(() => api("POST", "staff/signin", b), () => window.location.assign(next)); }}>
+    <form method="post" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.currentTarget)); void run(() => api("POST", "staff/signin", b), (r) => window.location.assign(r?.needsCode ? `/admin/signin?code=1&next=${encodeURIComponent(next)}` : next)); }}>
       <Input label="Email" name="email" type="email" autoComplete="email" inputMode="email" required error={f("email")} />
       <Password name="password" autoComplete="current-password" required error={f("password")} />
       <FormError error={error} /><Button type="submit" busy={busy}>Sign in</Button>
     </form></>;
 }
+
+export const StaffCode = ({ email, next, devInbox }: { email: string; next: string; devInbox: boolean }) => (<><h1 className="mb-1 text-2xl font-bold">Check your email</h1><p className="mb-6 text-sm text-muted">This browser is new to your account. We sent a 6-digit code to <strong className="break-all text-ink">{email}</strong>.</p>
+  <CodeForm path="auth/signin-code" resend="auth/signin-resend" resent="A new code is on its way" submit="Continue" next={next} restart={`/admin/signin?next=${encodeURIComponent(next)}`} devInbox={devInbox} /></>);
 
 /** Claims or releases a case. Evidence stays locked until it is claimed. */
 export function ClaimBar({ type, id, state, assignee }: { type: string; id: string; state: "mine" | "free" | "other" | "closed"; assignee: string | null }) {

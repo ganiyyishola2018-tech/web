@@ -25,7 +25,7 @@ export const codeFor = async (to: string) => (await lastMail(to))!.text.match(/\
 export async function person(name = "user"): Promise<User> {
   const email = newEmail(name), m = meta();
   await acc.signUp({ email, password: PASSWORD, fullName: `${name} Test` }, m);
-  return (await userFromToken(await acc.verifyEmail(email, await codeFor(email), m)))!;
+  return (await userFromToken((await acc.verifyEmail(email, await codeFor(email), m)).token))!;
 }
 export async function staff(role: StaffRole): Promise<User> {
   const u = await person(role);
