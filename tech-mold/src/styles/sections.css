@@ -1,0 +1,22 @@
+.band { padding: clamp(80px, 11vw, 170px) var(--edge) 0; }
+.band h2 { max-width: 16ch; font-size: clamp(42px, 6vw, 104px); line-height: 0.98; text-wrap: balance; }
+.band h3 { font-size: clamp(28px, 3vw, 46px); line-height: 1.1; }
+.band li p { max-width: 46ch; color: var(--quiet); }
+.rows { margin-top: clamp(40px, 5vw, 76px); border-bottom: 1px solid var(--line); }
+.rows li { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; align-items: baseline; padding: clamp(22px, 2.6vw, 40px) 0; border-top: 1px solid var(--line); }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px clamp(24px, 4vw, 72px); margin-top: clamp(40px, 5vw, 76px); }
+.steps h3 { margin: 26px 0 8px; }
+.mold { display: block; width: min(100%, 240px); overflow: visible; fill: none; }
+.mold > path { fill: var(--night-2); stroke: rgb(234 244 240 / 0.4); stroke-width: 0.8; }
+.mold > path[data-step="2"] { stroke: var(--ink); }
+.mold g { --c: var(--dapi); }
+.mold g[data-cell="1"] { --c: var(--mcherry); }
+.mold g[data-cell="2"], .mold g[data-cell="set"] { --c: var(--gfp); }
+.mold circle:first-child { fill: color-mix(in srgb, var(--c) 10%, transparent); stroke: var(--c); stroke-width: 1.4; filter: drop-shadow(0 0 5px var(--c)); }
+.mold circle:last-child { fill: var(--c); opacity: 0.55; filter: blur(3px); }
+.closing { padding-bottom: clamp(80px, 11vw, 170px); }
+.closing h2 { max-width: none; font-size: var(--title); }
+.closing em { display: inline-block; }
+.closing p { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 40px; }
+footer { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--edge); border-top: 1px solid var(--line); font-size: 14px; }
+@media (max-width: 860px) { .rows li, .steps { grid-template-columns: minmax(0, 1fr); } .mold { width: 168px; } }

@@ -1,0 +1,5 @@
+:root {
+  --night: #030507; --night-2: #061014; --ink: #eaf4f0; --quiet: #9db0ae; --line: rgb(234 244 240 / 0.16);
+  --dapi: #3d7bff; --gfp: #3cff8f; --cyan: #3df5ff; --mcherry: #ff3d6e;
+  --edge: clamp(20px, 2.2vw, 40px); --title: clamp(56px, 8.47vw, 168px); --out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
