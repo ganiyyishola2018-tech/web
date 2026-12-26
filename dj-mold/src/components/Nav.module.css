@@ -1,0 +1,13 @@
+.nav { position: relative; height: 100%; display: flex; align-items: center; justify-content: space-between; }
+.clock { display: flex; gap: calc(4 * var(--u)); font-size: var(--fs-label); white-space: nowrap; }
+.zone { color: var(--clock-grey); }
+.time { font-variant-numeric: tabular-nums; }
+.menu {
+  position: absolute; left: calc(50% + 0.5 * var(--u)); top: 50%; translate: -50% -50%;
+  display: flex; flex-direction: column; align-items: center; gap: calc(3 * var(--u));
+}
+.menu::before { content: ""; position: absolute; inset: calc(-10 * var(--u)) calc(-16 * var(--u)); }
+.icon { display: flex; align-items: flex-end; gap: calc(2 * var(--u)); width: calc(34 * var(--u)); height: calc(13 * var(--u)); }
+.icon span { width: calc(2 * var(--u)); background: var(--white); transition: height 0.28s var(--ease-out); }
+.label { font-size: var(--fs-small); letter-spacing: -0.025em; margin-left: -0.025em; }
+@media (max-width: 1023px) { .zone { display: none; } }

@@ -1,0 +1,7 @@
+.wave {
+  position: absolute; z-index: 1; left: 0; top: calc(620 * var(--u)); width: 100%; height: calc(54 * var(--u));
+  pointer-events: none; opacity: 0; transition: opacity 0.4s var(--ease);
+}
+.wave[data-playing] { opacity: 1; }
+.probe { position: absolute; top: 0; left: 0; width: calc(100 * var(--u)); height: 0; visibility: hidden; pointer-events: none; }
+@media (max-width: 1023px) { .wave { top: calc(313 * var(--u)); } }

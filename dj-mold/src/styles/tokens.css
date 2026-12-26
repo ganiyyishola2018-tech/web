@@ -1,0 +1,65 @@
+:root {
+  --u: min(100vw / 1440, 100svh / 900);
+  --frame: min(100%, calc(1440 * var(--u)));
+  --edge: calc(40 * var(--u));
+
+  --black: #000000;
+  --white: #ffffff;
+  --orange: #ff630f;
+  --grey: #949494;
+  --clock-grey: #747474;
+  --pill-text: #a9a9a9;
+  --muted: rgba(255, 255, 255, 0.5);
+  --rule: #e5e7eb;
+  --rule-soft: rgba(229, 231, 235, 0.5);
+  --cursor-fill: rgba(255, 255, 255, 0.5);
+  --sunset: linear-gradient(180deg, #000000 0%, #ea4f16 60%, #f6af60 100%);
+  --hero-shade: linear-gradient(180deg, #000000 0%, rgba(0, 0, 0, 0) 100%);
+
+  --display: "Mona Sans", sans-serif;
+  --text: "Geist", sans-serif;
+
+  --fs-name: calc(231 * var(--u));
+  --fs-reg: calc(40 * var(--u));
+  --fs-statement: calc(96 * var(--u));
+  --lh-statement: calc(88 * var(--u));
+  --fs-release: calc(180 * var(--u));
+  --lh-release: calc(160 * var(--u));
+  --fs-lp: calc(28 * var(--u));
+  --fs-tour: calc(96 * var(--u));
+  --fs-menu: calc(96 * var(--u));
+  --pitch-menu: calc(118 * var(--u));
+  --fs-body: calc(18 * var(--u));
+  --lh-body: calc(20 * var(--u));
+  --fs-label: calc(18 * var(--u));
+  --fs-small: calc(14 * var(--u));
+
+  --track: -0.045em;
+  --pill-pad: calc(16 * var(--u)) calc(20 * var(--u));
+
+  --ease: cubic-bezier(0.44, 0, 0.56, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --u: min(100vw / 415, 100svh / 760);
+    --frame: 100%;
+    --edge: calc(20 * var(--u));
+    --fs-name: calc(112 * var(--u));
+    --fs-reg: calc(16 * var(--u));
+    --fs-statement: calc(40 * var(--u));
+    --lh-statement: calc(38 * var(--u));
+    --fs-release: calc(72 * var(--u));
+    --lh-release: calc(64 * var(--u));
+    --fs-lp: calc(14 * var(--u));
+    --fs-tour: calc(48 * var(--u));
+    --fs-menu: calc(56 * var(--u));
+    --pitch-menu: calc(76 * var(--u));
+    --fs-body: calc(16 * var(--u));
+    --lh-body: calc(19 * var(--u));
+    --fs-label: calc(13 * var(--u));
+    --fs-small: calc(13 * var(--u));
+    --pill-pad: calc(13 * var(--u)) calc(16 * var(--u));
+  }
+}

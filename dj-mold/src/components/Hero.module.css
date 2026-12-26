@@ -1,0 +1,75 @@
+.hero { position: relative; height: 100svh; overflow: hidden; isolation: isolate; background: var(--black); }
+.media {
+  position: absolute; inset: 0;
+  transform: translate3d(0, var(--shift, 0%), 0) scale(var(--scale, 1));
+  transform-origin: 50% 50%;
+}
+.photo {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 35%;
+  opacity: 0; transition: opacity 0.6s var(--ease);
+}
+.photo[data-loaded] { opacity: 1; }
+.shade {
+  position: absolute; top: 0; left: 0; right: 0; height: calc(200 * var(--u));
+  background: var(--hero-shade);
+}
+.glow {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle calc(180 * var(--u)) at var(--x, 50%) var(--y, 50%), rgba(255, 99, 15, 0.44), rgba(255, 99, 15, 0.08) 45%, transparent 73%);
+  mix-blend-mode: screen; filter: blur(9px); transition: opacity 0.3s var(--ease);
+}
+@media (hover: hover) and (pointer: fine) { .hero:hover .glow { opacity: 1; } }
+
+.nav { position: absolute; z-index: 6; top: calc(28 * var(--u)); left: var(--edge); right: var(--edge); height: calc(45 * var(--u)); }
+.name {
+  position: absolute; top: calc(129 * var(--u)); left: var(--edge); right: var(--edge);
+  display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--display); font-weight: 500; font-size: var(--fs-name); letter-spacing: -0.06em; white-space: nowrap;
+}
+/* Leaves room for the ®, which would otherwise touch the tall "d". */
+.last { font-weight: 200; margin-right: calc(0.06em + 44 * var(--u)); }
+.registered {
+  position: absolute; top: calc(129 * var(--u)); right: var(--edge); margin-right: 0.06em;
+  font-weight: 600; font-size: var(--fs-reg); letter-spacing: -0.06em;
+}
+.subrow {
+  position: absolute; top: calc(325 * var(--u)); left: var(--edge); right: var(--edge);
+  display: flex; justify-content: space-between;
+  font-size: var(--fs-label); letter-spacing: -0.035em; text-transform: uppercase; white-space: nowrap;
+}
+.spec { margin-right: 0.035em; }
+.notes {
+  position: absolute; left: var(--edge); bottom: calc(28 * var(--u)); width: calc(319 * var(--u));
+  font-size: var(--fs-label); --lh: var(--lh-body); white-space: nowrap;
+}
+.cta { position: absolute; right: var(--edge); bottom: calc(28 * var(--u)); }
+
+/* Intro */
+.hero:not([data-ready]) :is(.nav, .letter, .subrow, .registered, .notes, .cta) { opacity: 0; }
+.hero[data-ready] .nav { animation: drop 0.5s var(--ease) 0s both; }
+.hero[data-ready] .letter { animation: letter 0.5s var(--ease) var(--delay) both; }
+.hero[data-ready] .subrow { animation: fade 0.5s var(--ease) 1.18s both; }
+.hero[data-ready] .registered { animation: fade 0.5s var(--ease) 1.48s both; }
+.hero[data-ready] .notes { animation: rise 0.5s var(--ease) 1.55s both; }
+/* backwards, so the hover scale is not held by the finished animation */
+.hero[data-ready] .cta { animation: rise 0.5s var(--ease) 2.075s backwards; }
+@keyframes drop { from { opacity: 0; transform: translateY(calc(-16 * var(--u))); } }
+@keyframes letter { from { opacity: 0; transform: translateY(130%); filter: blur(calc(40 * var(--u))); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(56 * var(--u))); } }
+
+@media (max-width: 1023px) {
+  .shade { height: calc(140 * var(--u)); }
+  .nav { top: calc(20 * var(--u)); }
+  .name { top: calc(104 * var(--u)); }
+  .last { margin-right: calc(0.06em + 18 * var(--u)); }
+  .registered { top: calc(104 * var(--u)); }
+  .subrow { top: calc(122 * var(--u) + 0.729 * var(--fs-name)); font-size: calc(11 * var(--u)); }
+  .notes { bottom: calc(89 * var(--u)); width: calc(300 * var(--u)); --lh: calc(17 * var(--u)); }
+  .cta { right: auto; left: var(--edge); bottom: calc(20 * var(--u)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero[data-ready] :is(.nav, .letter, .subrow, .registered, .notes) { animation: fade 0.4s var(--ease) 0s both; }
+  .hero[data-ready] .cta { animation: fade 0.4s var(--ease) 0s backwards; }
+}
