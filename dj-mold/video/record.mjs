@@ -65,19 +65,36 @@ function virtualClock() {
   };
 }
 
+/** Opens the site and makes sure everything arrived, so a network hiccup never ends up in the film. */
+async function open(page) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await page.goto(URL);
+      await page.waitForSelector("#top[data-ready]");
+      await page.evaluate(async () => {
+        for (const image of document.images) image.loading = "eager";
+        await Promise.all([...document.images].map((image) => image.decode()));
+        if (!document.querySelector("#top img")) throw new Error("no hero photo");
+        const fonts = [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family).join();
+        if (!fonts.includes("Mona Sans") || !fonts.includes("Geist")) throw new Error("missing fonts");
+      });
+      if (scene.device.hasTouch) return;
+      await page.waitForSelector("#top canvas", { timeout: 3000 });
+      return;
+    } catch (error) {
+      if (attempt === 5) throw error;
+      console.warn(`Loading again: ${error.message.split("\n")[0]}`);
+    }
+  }
+}
+
 async function film(from, to, onFrame) {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const context = await browser.newContext(scene.device);
   const page = await context.newPage();
   page.on("pageerror", (error) => { throw error; });
   await page.addInitScript(virtualClock);
-  await page.goto(URL);
-  await page.waitForSelector("#top[data-ready]");
-  await page.evaluate(async () => {
-    for (const image of document.images) image.loading = "eager";
-    await Promise.all([...document.images].map((image) => image.decode()));
-  });
-  const cdp = await context.newCDPSession(page);
+  await open(page);
   const story = await scene.direct(page);
   let next = 0;
   for (let frame = 0; frame < to; frame++) {
@@ -86,8 +103,7 @@ async function film(from, to, onFrame) {
     while (next < story.actions.length && story.actions[next].t <= t) await story.actions[next++].run(page);
     await page.evaluate(([dt, y]) => window.__step(dt, y), [frame ? 1000 / FPS : 0, story.scroll(t)]);
     if (frame < from) continue;
-    const { data } = await cdp.send("Page.captureScreenshot", { format: "jpeg", quality: 97, optimizeForSpeed: true });
-    await onFrame(Buffer.from(data, "base64"), frame);
+    await onFrame(await page.screenshot({ type: "jpeg", quality: 97, scale: "device", caret: "initial" }), frame);
   }
   if (story.pointer && !(await page.$("#top canvas"))) throw new Error("The WebGL ripple was lost while filming");
   await browser.close();

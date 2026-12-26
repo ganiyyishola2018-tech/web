@@ -31,9 +31,14 @@ const path = (points) => {
   };
 };
 
+/** Where an element rests on the page, ignoring the shift it still has before its reveal. */
 const measure = (page, selector) => page.evaluate((s) => {
-  const box = document.querySelector(s).getBoundingClientRect();
-  return { x: box.left + box.width / 2, y: box.top + scrollY + box.height / 2, top: box.top + scrollY };
+  const element = document.querySelector(s);
+  const box = element.getBoundingClientRect();
+  let shift = 0;
+  for (let e = element; e; e = e.parentElement) shift += new DOMMatrix(getComputedStyle(e).transform).f;
+  const top = box.top + scrollY - shift;
+  return { x: box.left + box.width / 2, y: top + box.height / 2, top };
 }, selector);
 const REST = true;
 
