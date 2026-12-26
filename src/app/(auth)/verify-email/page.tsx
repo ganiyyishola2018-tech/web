@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Confirm your email" };
 export default async function Page({ searchParams }: { searchParams: Promise<{ email?: string; next?: string }> }) {
   const { email, next } = await searchParams;
   if (typeof email !== "string" || !email) redirect("/signup");
-  return <VerifyEmail email={email} next={safeNext(next)} devInbox={env.devInbox && !env.smtpUrl} />;
+  return <VerifyEmail email={email} next={safeNext(next)} devInbox={env.devInbox && !env.canMail} />;
 }

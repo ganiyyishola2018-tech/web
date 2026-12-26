@@ -14,6 +14,7 @@ type Purpose = "verify_email" | "verify_phone" | "sign_in";
 export type SignedIn = { token: string; device: string };
 const wrongCode = () => bad("That code is not right or has expired. Check it, or ask for a new one.", "bad_code");
 
+const CODE_MS = 15 * 60_000;
 async function issueCode(t: Db, userId: string, purpose: Purpose, payload?: string, challenge?: string) {
   const code = newOtp();
   await t.one(`update auth_tokens set used_at = now() where user_id = $1 and purpose = $2 and used_at is null and challenge_hash is not distinct from $3`, [userId, purpose, challenge ? sha256(challenge) : null]);
@@ -35,7 +36,7 @@ async function takeCode(userId: string, purpose: Purpose, code: string, challeng
 }
 
 const mailCode = async (t: Db, id: string, email: string) => sendMail(t, id, {
-  to: email, subject: "Your IDENTRA verification code",
+  to: email, subject: "Your IDENTRA verification code", until: Date.now() + CODE_MS,
   text: `Enter this code to confirm your email address:\n\n${await issueCode(t, id, "verify_email")}\n\nIt expires in 15 minutes. If you did not ask for it, you can ignore this email.`,
 });
 
@@ -134,7 +135,7 @@ export async function signIn(email: string, password: string, m: Meta, staffOnly
 async function mailSignInCode(userId: string, email: string, challenge: string) {
   await limit("signin-code", userId, 6, 3600);
   await tx(async (t) => sendMail(t, userId, {
-    to: email, subject: "Your IDENTRA sign-in code",
+    to: email, subject: "Your IDENTRA sign-in code", until: Date.now() + CODE_MS,
     text: `Your password was just used on a phone or browser we have not seen before. If that was you, enter this code there:\n\n${await issueCode(t, userId, "sign_in", undefined, challenge)}\n\nIt expires in 15 minutes. Never share it. IDENTRA will not ask you for it by phone or message.\n\nIf it was not you, someone else knows your password. Reset it now from the sign-in page.`,
   }));
 }

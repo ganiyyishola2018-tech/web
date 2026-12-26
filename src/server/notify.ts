@@ -4,7 +4,8 @@ import { decrypt, encrypt } from "@/lib/crypto";
 import { env } from "@/lib/env";
 import { db, type Db } from "./db";
 
-type Mail = { to: string; subject: string; text: string; href?: string };
+/** `until` (ms): not worth sending later than this, such as a code that has expired. */
+type Mail = { to: string; subject: string; text: string; href?: string; until?: number };
 type Sms = { to: string; text: string };
 type Push = { subscriptionId: string; title: string; body: string; href?: string };
 
@@ -43,11 +44,26 @@ ${url ? `<p style="margin:24px 0"><a href="${esc(url)}" style="background:#2563E
   };
 }
 
+/** What scripts/gmail-sender.gs can answer, in words for whoever reads the server log. */
+const GMAIL_PROBLEMS: Record<string, string> = {
+  wrong_key: "GMAIL_SCRIPT_KEY is not the key that setup showed", daily_limit: "Gmail's daily limit is used up",
+  bad_address: "the address is not one Gmail can send to", busy: "the script was busy", failed: "Gmail did not send it",
+};
+async function sendByGmail(g: { url: string; key: string }, id: string, m: Mail) {
+  if (!/^https:\/\/script\.google\.com\/[\w./-]+\/exec$/.test(g.url)) throw new Error("GMAIL_SCRIPT_URL must start with https://script.google.com/ and end in /exec");
+  // Google answers through a redirect, which fetch follows. The id stops a second copy if that answer gets lost.
+  const r = await fetch(g.url, { method: "POST", signal: AbortSignal.timeout(30_000), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: g.key, id, to: m.to, subject: m.subject, ...renderMail(m) }) });
+  const result = await r.json().then((b) => b?.result, () => null);
+  if (result !== "sent") throw new Error(`Gmail script: ${GMAIL_PROBLEMS[result] ?? `no proper answer (${r.status}). Deploy it as a web app that Anyone can access`}`);
+}
+
 let mailer: Transporter | undefined;
-async function deliver(channel: string, payload: unknown): Promise<"sent" | "drop" | "unconfigured"> {
+async function deliver(id: string, channel: string, payload: unknown): Promise<"sent" | "drop" | "unconfigured"> {
   if (channel === "email") {
+    const m = payload as Mail, gmail = env.gmail;
+    if (m.until && m.until < Date.now()) return "drop";
+    if (gmail) { await sendByGmail(gmail, id, m); return "sent"; }
     if (!env.smtpUrl) return "unconfigured";
-    const m = payload as Mail;
     mailer ??= nodemailer.createTransport(env.smtpUrl);
     await mailer.sendMail({ from: env.mailFrom, to: m.to, subject: m.subject, ...renderMail(m) });
     return "sent";
@@ -82,7 +98,7 @@ async function deliver(channel: string, payload: unknown): Promise<"sent" | "dro
 
 /** Sends what is due. Safe to run from several places at once: each row is leased first. */
 export async function flushOutbox(max = 25) {
-  const channels = ["push", ...(env.smtpUrl ? ["email"] : []), ...(env.sms ? ["sms"] : [])];
+  const channels = ["push", ...(env.canMail ? ["email"] : []), ...(env.sms ? ["sms"] : [])];
   const rows = await db.many(
     `update outbox set attempts = attempts + 1, next_attempt_at = now() + (interval '1 minute' * power(3, least(attempts, 6)))
      where id in (select id from outbox where sent_at is null and attempts < 8 and next_attempt_at <= now() and channel = any($2)
@@ -91,12 +107,14 @@ export async function flushOutbox(max = 25) {
   let sent = 0;
   for (const r of rows) {
     try {
-      const outcome = await deliver(r.channel, JSON.parse(decrypt(r.payload_enc, "outbox")));
+      const outcome = await deliver(String(r.id), r.channel, JSON.parse(decrypt(r.payload_enc, "outbox")));
       if (outcome === "unconfigured") continue;
       await db.one(`update outbox set sent_at = now(), last_error = null where id = $1`, [r.id]);
       if (outcome === "sent") sent++;
     } catch (e) {
-      await db.one(`update outbox set last_error = $2 where id = $1`, [r.id, String((e as Error).message).slice(0, 300)]);
+      const why = String((e as Error).message).slice(0, 300);
+      console.error(`${r.channel} not sent:`, why.replace(/\S+@\S+/g, "[address]"));
+      await db.one(`update outbox set last_error = $2 where id = $1`, [r.id, why]);
     }
   }
   return sent;

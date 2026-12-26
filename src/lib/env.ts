@@ -38,6 +38,12 @@ export const env = {
     const key = process.env.RESEND_API_KEY?.trim();
     return process.env.SMTP_URL || (key ? `smtps://resend:${encodeURIComponent(key)}@smtp.resend.com:2465` : null);
   },
+  /** Sending from a Gmail account through scripts/gmail-sender.gs. It wins over SMTP, and needs no domain. */
+  get gmail() {
+    const url = process.env.GMAIL_SCRIPT_URL?.trim(), key = process.env.GMAIL_SCRIPT_KEY?.trim();
+    return url && key ? { url, key } : null;
+  },
+  get canMail() { return !!(env.gmail || env.smtpUrl); },
   /** Becomes super admin on confirming this address, but only while there are no staff at all. */
   get firstAdminEmail() { return process.env.FIRST_ADMIN_EMAIL?.trim().toLowerCase() || null; },
   get mailFrom() { return process.env.MAIL_FROM || "IDENTRA <no-reply@localhost>"; },

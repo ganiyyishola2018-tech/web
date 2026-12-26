@@ -20,7 +20,7 @@ npm run db:seed              # optional sample data, labelled as such in the app
 npm run dev                  # http://localhost:3000
 ```
 
-- Email is not sent until you set `SMTP_URL`. On localhost, read it at `/dev/inbox`.
+- Email is not sent until you set `SMTP_URL` (or one of the other options in `.env.example`). On localhost, read it at `/dev/inbox`.
 - The seed prints sample accounts for every role. The staff console is at `/admin`, with its own sign-in. Nothing in the app links to it, and people without staff access get the not-found page there.
 - `STAFF_MFA=off` skips the staff authenticator on localhost only.
 
@@ -51,6 +51,17 @@ Both suites wipe their own database and refuse any database without `test` or `e
 
 **Before real people use it:** buy a domain and verify it in Resend, set `MAIL_FROM` to an address on it, add it to the Render service and set `APP_URL` to it, and change both `plan` values in `render.yaml` to paid plans. Move evidence to a private bucket (`STORAGE_DRIVER=s3`) before the database grows large; files already stored in the database must be copied across first.
 
+### Send from Gmail, without a domain
+
+For a pilot. A free Gmail account sends to at most 100 people a day, and everyone sees its address, so make a new account for this.
+
+1. Signed in to that account, open [script.google.com](https://script.google.com), start a new project and paste in `scripts/gmail-sender.gs`.
+2. Run `setup` and allow it to send email. The execution log shows a key.
+3. Choose **Deploy**, **New deployment**, **Web app**. Execute as **Me**, access **Anyone**. Copy the address ending in `/exec`.
+4. On the server, set `GMAIL_SCRIPT_URL` to that address and `GMAIL_SCRIPT_KEY` to the key. They win over `RESEND_API_KEY` and `SMTP_URL`; remove them to switch back.
+
+If email does not arrive, the server log says why on a line starting `email not sent`.
+
 ## Deploy it anywhere else
 
 Any host that runs Node or a container works, with any PostgreSQL 15+ (including Supabase: use its session or direct connection string).
@@ -71,7 +82,7 @@ Any host that runs Node or a container works, with any PostgreSQL 15+ (including
 
 | Feature | Needs | Without it |
 |---|---|---|
-| Email | `SMTP_URL` or `RESEND_API_KEY`, and `MAIL_FROM` | Nobody can confirm an account, or sign in on a new phone, in production |
+| Email | `SMTP_URL` or `RESEND_API_KEY`, and `MAIL_FROM`; or a Gmail account for a pilot | Nobody can confirm an account, or sign in on a new phone, in production |
 | Evidence storage | `STORAGE_DRIVER=s3`, `S3_*` (or `database` for a small pilot) | Files are kept on the server's own disk |
 | Push notifications | `VAPID_*` (from `keys:generate`) | The app says push is unavailable |
 | Phone verification | `TWILIO_*` | The app says it is unavailable |

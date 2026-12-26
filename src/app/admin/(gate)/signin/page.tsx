@@ -10,5 +10,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   const q = await searchParams, to = safeNext(q.next, "/admin"), next = /^\/admin(\/|\?|$)/.test(to) ? to : "/admin";
   if ((await currentUser())?.staff) redirect(next);
   const email = q.code ? await pendingSignIn(await pendingCookie()) : null;
-  return email ? <StaffCode email={email} next={next} devInbox={env.devInbox && !env.smtpUrl} /> : <StaffSignIn next={next} />;
+  return email ? <StaffCode email={email} next={next} devInbox={env.devInbox && !env.canMail} /> : <StaffSignIn next={next} />;
 }
