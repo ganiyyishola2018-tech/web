@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { ActionButton } from "@/components/client";
 import { AddFiles, AddIdentifier, Appeal, MoreEvidence, Reveal } from "@/components/device-actions";
 import { Icon } from "@/components/icon";
+import { Burst } from "@/components/orbit";
 import { PlateDeck } from "@/components/plate";
 import { Badge, LinkButton, Notice, PageHeader, Row, Rows, Section } from "@/components/ui";
 import { env } from "@/lib/env";
@@ -27,7 +28,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <>
       {isNew ? <PageHeader title="Your device is registered" sub="Keep the IDENTRA ID with your purchase papers. You can show it to anyone." back={{ href: "/assets", label: "My assets" }} />
         : <p data-still className="mb-4"><Link href="/assets" data-back className="-ml-1 inline-flex min-h-10 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-muted hover:text-ink"><Icon name="arrow-left" size={18} />My assets</Link></p>}
-      <PlateDeck d={plateData({ ...d, photo_id: photos[0]?.id ?? null })} lock={isNew} qr={qr} url={url} />
+      {isNew && <div data-still className="relative h-0"><Burst /></div>}<PlateDeck d={plateData({ ...d, photo_id: photos[0]?.id ?? null })} lock={isNew} qr={qr} url={url} />
 
       <div className="mt-6 grid gap-3 empty:hidden">
         {d.identification === "alternative" && <Notice icon="info" title="Alternative identification">This record is based on photos and markings, not a manufacturer number. Add a number if you find one.</Notice>}

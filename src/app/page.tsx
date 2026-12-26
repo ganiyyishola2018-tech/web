@@ -18,7 +18,7 @@ export default async function Landing() {
         <section className="mx-auto grid max-w-6xl gap-x-14 overflow-x-clip px-4 pt-4 pb-20 sm:px-6 lg:grid-cols-[1fr_minmax(0,29rem)] lg:grid-rows-[auto_1fr] lg:pt-8 lg:pb-28">
           <div><h1 className="text-[2.6rem] leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-7xl">Every asset.<br />One identity.</h1><p className="mt-4 max-w-md animate-rise text-lg text-muted lg:mt-6">Check a used phone or laptop before you pay for it. Register the ones you own, so they can find their way back to you.</p></div>
           <div className="relative mt-7 lg:col-start-2 lg:self-start lg:row-span-2 lg:row-start-1 lg:mt-0">
-            <LivePhoto name="pair" at="50% 40%" curtain sizes="(min-width: 1024px) 29rem, 70vw" className="aspect-square w-full rounded-3xl lg:aspect-[4/5]" />
+            <LivePhoto name="pair" behind="light" at="50% 40%" curtain sizes="(min-width: 1024px) 29rem, 70vw" className="aspect-square w-full rounded-3xl lg:aspect-[4/5]" />
             <Brackets className="top-[55%] left-[17%] w-[25%] lg:top-[56%] lg:left-[13%] lg:w-[29%]" />
             <div className="absolute right-3 bottom-14 animate-rise rounded-2xl bg-white p-3.5 text-[#101b32] shadow-xl [animation-delay:1.25s] sm:right-5 lg:-right-4 lg:bottom-6"><p className="ref text-[0.95rem]">IDT-8K42-M91X</p><p className="mt-1.5 flex items-center gap-1.5 text-sm font-medium"><Icon name="circle-check" size={16} />No report</p><p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-[#0b6e46]"><Icon name="badge-check" size={16} />Verified owner</p><p className="mt-1.5 text-xs text-[#55617a]">Example record</p></div>
           </div>

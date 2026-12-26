@@ -23,7 +23,7 @@ export const Logo = ({ onDark, size = 26 }: { onDark?: boolean; size?: number })
 export const ConsoleMark = () => <span className="inline-flex items-center gap-2.5"><Mark size={22} onDark /><span className="text-[0.95rem] font-bold tracking-[0.06em]">IDENTRA</span><span className="rounded-sm border border-line-strong px-1.5 py-0.5 text-xs leading-none font-semibold">Staff</span></span>;
 
 const variants = {
-  primary: "bg-blue text-on-blue hover:brightness-110 active:brightness-95", dark: "bg-plate text-white hover:bg-plate-2",
+  primary: "shine bg-blue text-on-blue hover:brightness-110 active:brightness-95", dark: "bg-plate text-white hover:bg-plate-2",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-sunken", ghost: "text-ink hover:bg-sunken",
   danger: "bg-red text-white hover:brightness-110", "danger-ghost": "text-red-ink hover:bg-red-soft",
 };
@@ -43,7 +43,7 @@ export const StatusBadge = ({ map, value, prefix }: { map: Record<string, { labe
   return <Badge tone={s.tone} icon={s.icon}>{prefix && <span className="sr-only">{prefix}: </span>}{s.label}</Badge>;
 };
 /** A headline whose words rise into place, one after another. It stays ordinary text for screen readers and search. */
-export const Rise = ({ children }: { children: string }) => <>{children.split(" ").map((w, i) => <span key={i}>{i > 0 && " "}<span className="rise"><span style={{ animationDelay: `calc(var(--rise, 0.05s) + ${i * 0.075}s)` }}>{w}</span></span></span>)}</>;
+export const Rise = ({ children }: { children: string }) => { let n = 0; return <><span className="sr-only">{children}</span><span aria-hidden>{children.split(" ").map((w, i) => <span key={i}>{i > 0 && " "}<span className="rise">{[...w].map((c, j) => <span key={j} style={{ animationDelay: `calc(var(--rise, 0.05s) + ${(n++ * 0.028).toFixed(3)}s)` }}>{c}</span>)}</span></span>)}</span></>; };
 /** The mark's halves close around an answer. */
 export const Seal = ({ icon, size = 64, className }: { icon: string; size?: number; className?: string }) => (
   <span aria-hidden className={cx("seal relative grid shrink-0 place-items-center", className)} style={{ width: size, height: size }}><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="7" className="brackets absolute inset-0 overflow-visible"><path d="M64 4H26A22 22 0 0 0 4 26V64" /><path d="M36 96H74A22 22 0 0 0 96 74V36" /></svg><Icon name={icon} size={Math.round(size * 0.44)} /></span>

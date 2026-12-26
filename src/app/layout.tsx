@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
+import { Alive } from "@/components/alive";
 import { Toasts } from "@/components/client";
 import { Pwa } from "@/components/pwa";
 import { env } from "@/lib/env";
@@ -37,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const motion = (await cookies()).get("motion")?.value;
   return (
     <html lang="en" data-theme={await currentTheme()} data-motion={["on", "off"].find((m) => m === motion)}>
-      <body><script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HOLD_FORMS }} /><Toasts>{children}</Toasts><Pwa /></body>
+      <body><script nonce={(await headers()).get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HOLD_FORMS }} /><Toasts>{children}</Toasts><Pwa /><Alive /></body>
     </html>
   );
 }

@@ -16,7 +16,7 @@ export function AppNav({ layout, unread, dealer }: { layout: "bottom" | "side"; 
       <ul className="relative grid grid-cols-5 rounded-[1.75rem] border-6 border-plate bg-plate shadow-[0_18px_40px_-12px_rgb(10_17_33/0.6)] ring-1 ring-white/10">{MAIN.some(active) && <li aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-1/5 p-0.5 transition-transform duration-500 ease-(--ease-spring)" style={{ transform: `translateX(${MAIN.findIndex(active) * 100}%)` }}><span className="block size-full rounded-[1.35rem] bg-[#2563eb]" /></li>}{MAIN.map((i) => {
         const on = active(i), key = i.href === "/register";
         return <li key={i.href} className="relative"><Link href={i.href} aria-current={on ? "page" : undefined} className={cx("flex h-15 flex-col items-center justify-center gap-1 rounded-[1.35rem] text-[0.7rem] font-semibold transition-[color,scale] duration-200 active:scale-[0.92]", on ? "text-white" : "text-white/75")}>
-          <span className={cx("grid h-7 place-items-center rounded-full transition-[background-color,color] duration-200", key && (on ? "w-7" : "w-7 bg-white text-[#101b32]"))}><Icon name={i.icon} size={key ? 19 : 22} strokeWidth={on || key ? 2.4 : 1.9} /></span>{i.label}</Link></li>;
+          <span className={cx("dock-icon grid h-7 place-items-center rounded-full transition-[background-color,color] duration-200", key && (on ? "w-7" : "w-7 bg-white text-[#101b32]"))}><Icon name={i.icon} size={key ? 19 : 22} strokeWidth={on || key ? 2.4 : 1.9} /></span>{i.label}</Link></li>;
       })}</ul>
     </nav>
   );

@@ -52,3 +52,23 @@ test("motion follows the phone until the person chooses", async ({ browser }) =>
   await page.goto("/home"); expect(await moves()).toBe(false);
   await ctx.close();
 });
+test("tapping Continue twice quickly lands on the last step, and swiping interrupts the change", async ({ page }) => {
+  await page.goto("/welcome");
+  await page.getByRole("button", { name: "Continue" }).click(); await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
+  const at = () => page.locator(".snap-x").evaluate((e) => Math.round(e.scrollLeft / e.clientWidth)); await expect.poll(at).toBe(2);
+  await page.getByRole("button", { name: "Step 1: Register your assets" }).click();
+  await page.locator(".snap-x").evaluate((el) => { el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); el.scrollTo({ left: el.clientWidth }); });
+  await page.waitForTimeout(900); expect(await at()).toBe(1); await expect(page.getByRole("button", { name: "Step 2: Check before you buy" })).toHaveAttribute("aria-current", "step");
+});
+test("pictures follow the tilt of the phone, and touches are answered, unless motion is off", async ({ page }) => {
+  const layer = page.locator("[data-depth]").first(), turn = (g: number) => page.evaluate((gamma) => { for (const g of [0, gamma]) dispatchEvent(new DeviceOrientationEvent("deviceorientation", { gamma: g, beta: 40, alpha: 0 })); }, g);
+  const touch = () => page.evaluate(() => { document.querySelector("main a, main button")!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 90, clientY: 90 })); return document.querySelectorAll(".touch").length; });
+  await page.goto("/welcome"); await expect(page.locator(".live[data-ready]").first()).toBeAttached();
+  await turn(14); await expect.poll(() => layer.evaluate((e: HTMLElement) => Math.abs(parseFloat(e.style.translate)))).toBeGreaterThan(2);
+  expect(await touch()).toBe(1); await expect(page.locator(".touch")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "reduce" }); await page.reload(); await expect(page.locator(".live[data-ready]").first()).toBeAttached();
+  await turn(14); await page.waitForTimeout(400); expect(await layer.evaluate((e: HTMLElement) => e.style.translate)).toBe(""); expect(await touch()).toBe(0);
+  await page.goto("/admin/signin"); await page.emulateMedia({ reducedMotion: "no-preference" }); await page.reload(); expect(await touch()).toBe(0); // the staff console keeps still
+  expect(await page.locator(".shine").first().evaluate((e) => getComputedStyle(e, "::after").content)).toBe("none");
+});
